@@ -153,9 +153,11 @@
     "skill-creator@claude-plugins-official": true,
     "figma@claude-plugins-official": true,
     "codex@openai-codex": true,
-    "apple-platform@making-good-software": true,
     "universal@making-good-software": true,
-    "writing-prose-like-a-human-for-agents@writing-prose-like-a-human": true
+    "swift@making-good-software": true,
+    "apple-apps@making-good-software": true,
+    "apple-ops@making-good-software": true,
+    "writing-prose-like-a-human-for-agents@writing-prose-like-a-human-for-agents": true
   },
   "extraKnownMarketplaces": {
     "openai-codex": {
@@ -189,7 +191,7 @@
       },
       "autoUpdate": true
     },
-    "writing-prose-like-a-human": {
+    "writing-prose-like-a-human-for-agents": {
       "source": {
         "source": "github",
         "repo": "kylehughes/writing-prose-like-a-human-for-agents"
