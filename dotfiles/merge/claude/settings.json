@@ -157,7 +157,8 @@
     "swift@making-good-software": true,
     "apple-apps@making-good-software": true,
     "apple-ops@making-good-software": true,
-    "writing-prose-like-a-human-for-agents@writing-prose-like-a-human-for-agents": true
+    "writing-prose-like-a-human-for-agents@writing-prose-like-a-human-for-agents": true,
+    "distillation-for-agents@distillation-for-agents": true
   },
   "extraKnownMarketplaces": {
     "openai-codex": {
@@ -195,6 +196,13 @@
       "source": {
         "source": "github",
         "repo": "kylehughes/writing-prose-like-a-human-for-agents"
+      },
+      "autoUpdate": true
+    },
+    "distillation-for-agents": {
+      "source": {
+        "source": "github",
+        "repo": "kylehughes/distillation-for-agents"
       },
       "autoUpdate": true
     }

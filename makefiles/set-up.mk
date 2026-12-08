@@ -7,7 +7,7 @@ set-up/all: set-up/homebrew set-up/dependencies set-up/dotfiles set-up/orca set-
 	@echo ""
 	@echo "✓ All setup tasks complete!"
 
-## Install shared agent skills for Codex via the skills CLI.
+## Install shared standalone agent skills via the skills CLI.
 set-up/agent-skills:
 	@bash "./scripts/set-up-agent-skills.sh"
 

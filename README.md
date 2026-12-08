@@ -22,7 +22,7 @@ make set-up/dotfiles        # Install or update local dotfile copies
 make set-up/orca            # Patch Orca's live settings from the tracked base and overlay
 make set-up/idb             # Install Facebook idb companion and client
 make set-up/mcp-servers     # Register shared MCP servers with Claude Code and Codex
-make set-up/agent-skills    # Install Knapsack's standalone Codex writing skill
+make set-up/agent-skills    # Install Knapsack's standalone agent skills
 make set-up/local-functions # Create local functions directory
 make set-up/repository-hook # Install the staged-source guard and apply-on-pull hooks
 make set-up/performance     # Tune macOS for heavy parallel development (opt-in)
@@ -232,9 +232,10 @@ Model access can differ between Macs. Antigravity retains the
 [`~/.gemini/GEMINI.md` instruction location](https://antigravity.google/docs/cli/gcli-migration/#context-files-and-workspace-rules);
 its settings, account state, and workspace trust remain local.
 
-`make set-up/agent-skills` installs the standalone Codex
-`writing-prose-like-a-human` skill from the `repo|skill` declaration in
-`scripts/set-up-agent-skills.sh`; its corresponding Claude Code plugin is
+`make set-up/agent-skills` installs the standalone `writing-prose-like-a-human`
+and `distill` skills into `~/.agents/skills/` (discovered by Codex and
+Antigravity) from the `repo|skill` declarations in
+`scripts/set-up-agent-skills.sh`; their corresponding Claude Code plugins are
 declared in the settings base.
 
 Delegation guidance lives in the shared instructions. Orca coordinates the

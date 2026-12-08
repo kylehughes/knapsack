@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 #===============================================================================
-#  set-up-agent-skills.sh — Install Knapsack's standalone Codex writing skill
+#  set-up-agent-skills.sh — Install Knapsack's standalone agent skills
 #
 #  USAGE:
 #    ./scripts/set-up-agent-skills.sh
 #
-#  Installs the standalone Codex writing-prose-like-a-human skill through the
-#  Agent Skills CLI (https://github.com/vercel-labs/skills, invoked as `npx
-#  skills`). The corresponding Claude Code plugin is declared in Knapsack's
-#  merged settings base; Codex configures this separate skill through the CLI.
-#  Re-running is safe: the skills CLI reinstalls or updates this skill in place.
+#  Installs standalone agent skills into ~/.agents/skills/ through the Agent
+#  Skills CLI (https://github.com/vercel-labs/skills, invoked as `npx skills`).
+#  Codex and Antigravity discover skills from ~/.agents/skills/; their
+#  corresponding Claude Code plugins are declared in Knapsack's merged settings
+#  base. Re-running is safe: the skills CLI reinstalls or updates each skill in
+#  place.
 #
 #  EXIT CODES:
 #    0  success
@@ -23,14 +24,15 @@ set -euo pipefail
 
 source "$(dirname "$0")/lib/common.sh"
 
-# --- Explicitly Managed Codex Skill ---
+# --- Explicitly Managed Agent Skills ---
 #
-# The Codex skill to install, as a "repo|skill" pair.
+# Standalone skills to install, as "repo|skill" pairs.
 
 AGENT_SKILLS=(
-    # Keep this separately configured Codex skill aligned with Claude Code's
-    # corresponding plugin declaration in the merged settings base.
+    # Keep these standalone skills aligned with Claude Code's corresponding
+    # plugin declarations in the merged settings base.
     "kylehughes/writing-prose-like-a-human-for-agents|writing-prose-like-a-human"
+    "kylehughes/distillation-for-agents|distill"
 )
 
 # --- Main ---
@@ -50,7 +52,7 @@ for entry in "${AGENT_SKILLS[@]}"; do
     skill="${entry#*|}"
 
     npx -y skills add "$repo" -g -a codex -s "$skill" -y
-    log_success "Codex: installed $skill from $repo"
+    log_success "Installed $skill from $repo"
 done
 
 log_success "Agent skill setup complete"

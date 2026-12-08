@@ -41,7 +41,7 @@ After changing Knapsack, run `make plan/dotfiles`, `make set-up/dotfiles`, and
 `make check/dotfiles`. A pull runs setup by itself. App-owned projects, credentials, trust, downloaded skills,
 and runtime hooks remain local to each Mac; never copy them into shared source.
 
-`make set-up/agent-skills` installs the standalone Codex `writing-prose-like-a-human` skill; its corresponding Claude Code plugin is declared in the settings base.
+`make set-up/agent-skills` installs the standalone `writing-prose-like-a-human` and `distill` skills into `~/.agents/skills/` (discovered by Codex and Antigravity); their corresponding Claude Code plugins are declared in the settings base.
 
 ### Gemini Through Antigravity
 
