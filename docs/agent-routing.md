@@ -9,8 +9,8 @@ The policy that agents read every session is the Delegation section of
 short to carry: the reasoning, the evidence, the role of every model each
 harness offers, and the upkeep procedure. Read the policy first.
 
-Everything here was last verified on **2026-11-22** against Claude Code 2.1.326,
-Codex CLI 0.169.0, Antigravity CLI 1.5.14, and Orca 1.4.266.
+Everything here was last verified on **2026-12-11** against Claude Code 2.1.345,
+Codex CLI 0.177.1, Antigravity CLI 1.5.14, and Orca 1.4.266.
 
 ## Where Things Live
 
@@ -98,15 +98,15 @@ underperforms a cheaper one; above it a stronger model is the better buy.
 | --- | --- | --- | --- |
 | Small | GPT-6 Luna, Gemini 3.8 Flash; Haiku 5.5, which holds no route | `high` | Luna costs about a twentieth of the workhorse price per token, so thoroughness is nearly free; Flash costs half of Hydrogen. The tier's failure mode at low effort is stopping early or skipping a check. |
 | Workhorse | Sonnet 5.5, GPT-6.2 Sol, Gemini 4 Hydrogen as Neon's fallback | `medium` to `high` | `medium` to `high` buys 7 to 15 points on coding benchmarks for about 1.7 times the cost. Past `high` the curve flattens. |
-| Strongest worker | Opus 5.5, GPT-6.2 Astra at `medium`, Gemini 4 Neon | `medium` to `high`, `xhigh` as a retry | At `low` it only matches the workhorse at `high`, and review work collapses. In Anthropic's measurements, Opus at `xhigh` costs about half of Fable at `high` for the same pass rate. |
-| Frontier | Fable 5.2, GPT-6.2 Astra above `medium` | By request | Fable is ahead of Opus by a few points for 1.5 to 2.4 times the cost. These are also the orchestrators, whose plan allowance workers would be spending. |
+| Strongest worker | Opus 5.5, GPT-6.3 Astra at `medium`, Gemini 4 Neon | `medium` to `high`, `xhigh` as a retry | At `low` it only matches the workhorse at `high`, and review work collapses. In Anthropic's measurements, Opus at `xhigh` costs about half of Fable at `high` for the same pass rate. |
+| Frontier | Fable 5.2, GPT-6.3 Astra above `medium` | By request | Fable is ahead of Opus by a few points for 1.5 to 2.4 times the cost. These are also the orchestrators, whose plan allowance workers would be spending. |
 
 `max` is never pinned: both vendors describe diminishing returns there, and
 Anthropic calls it prone to overthinking. Codex's `ultra` is never given to a
 worker because it delegates on its own.
 
 "Frontier" means a vendor's most capable model: Fable 5.2 for Anthropic and
-GPT-6.2 Astra for OpenAI. Anthropic has a tier between its workhorse and its
+GPT-6.3 Astra for OpenAI. Anthropic has a tier between its workhorse and its
 frontier model, and Opus fills it. OpenAI has none, so on Codex the strongest
 worker is Astra itself, held to `medium`.
 
@@ -122,7 +122,7 @@ the README. Keep each cell in the form
 | Scout | `scout-worker` — `claude-sonnet-5-5`, `high` | `scout_worker` — `gpt-6-luna`, `high` |
 | Ordinary | `ordinary-worker` — `claude-opus-5-5`, `medium` | `ordinary_worker` — `gpt-6.2-sol`, `medium` |
 | Thorough | `thorough-worker` — `claude-opus-5-5`, `high` | `thorough_worker` — `gpt-6.2-sol`, `high` |
-| Difficult | `difficult-worker` — `claude-opus-5-5`, `high` | `difficult_worker` — `gpt-6.2-astra`, `medium` |
+| Difficult | `difficult-worker` — `claude-opus-5-5`, `high` | `difficult_worker` — `gpt-6.3-astra`, `medium` |
 
 Deviations use the per-call `model` and `effort` parameters in Claude Code and
 `custom_worker` in Codex. Antigravity has no routes; see below.
@@ -202,11 +202,15 @@ All four support `low`, `medium`, `high`, `xhigh`, and `max`.
 | GPT-6 Luna | `gpt-6-luna` | $0.10 / $0.50 | 2.5 / 12.5 | `medium` | Mechanical and scout, at `high` |
 | GPT-6.1 Terra | `gpt-6.1-terra` | $1 / $5 | 25 / 125 | `low` | Unrouted. Override candidate for screenshot and computer-use subtasks. |
 | GPT-6.2 Sol | `gpt-6.2-sol` | $2 / $10 | 50 / 250 | `low` | Ordinary at `medium`, thorough at `high` |
-| GPT-6.2 Astra | `gpt-6.2-astra` | $8 / $40 | 200 / 1,000 | `low` | Difficult, at `medium`. Also the orchestrator. |
+| GPT-6.3 Astra | `gpt-6.3-astra` | $8 / $40 | 200 / 1,000 | `medium` | Difficult, at `medium`. Also the orchestrator. |
 
 Luna supports `low` through `max`; the others add `ultra`. The catalog also
-lists GPT-6.1 Sol, GPT-6 Astra, GPT-6 Sol, and the GPT-5.6 family. Each is a
-superseded version of a model above and has no route.
+lists GPT-6.2 Astra, GPT-6.1 Sol, GPT-6 Astra, GPT-6 Sol, and the GPT-5.6
+family. Each is a superseded version of a model above and has no route; Codex
+CLI 0.177.1 describes GPT-6.2 Astra as a "Previous generation model for complex
+coding and professional work." GPT-6.3 Astra keeps its predecessor's price but
+defaults to `medium` instead of `low`, which is the effort its route already
+pins.
 
 - **Luna at `high`.** OpenAI's subagent guidance: "If you select GPT-6 Luna
   explicitly, start with `high`," and use it "for fast, narrowly scoped agents
@@ -434,9 +438,10 @@ including local ones. A local profile it cannot read denies every spawn, and
 
 ## Open Questions
 
-- **GPT-6.2 by effort.** The Sol and Astra pins rest on GPT-6 curves and
-  OpenAI's descriptions of each level. A 6.2 per-effort table would settle
-  whether Sol's `medium` and Astra's `medium` are still the right points.
+- **GPT-6.2 Sol and GPT-6.3 Astra by effort.** Both pins rest on GPT-6 curves
+  and OpenAI's descriptions of each level. A per-effort table for either model
+  would settle whether Sol's `medium` and Astra's `medium` are still the right
+  points.
 - **Terra as a scout or ordinary worker.** Its index scores suggest it could
   replace Luna for scouting or undercut Sol on routine work at half the price.
   It needs a coding measurement first.

@@ -254,9 +254,9 @@ runtimes carry a route of the same name for each class:
 | Scout | Find and report facts, changing nothing | `scout-worker` — `claude-sonnet-5-5`, `high` | `scout_worker` — `gpt-6-luna`, `high` |
 | Ordinary | Build to a clear contract that a check verifies | `ordinary-worker` — `claude-opus-5-5`, `medium` | `ordinary_worker` — `gpt-6.2-sol`, `medium` |
 | Thorough | Bounded work a check would not fully cover | `thorough-worker` — `claude-opus-5-5`, `high` | `thorough_worker` — `gpt-6.2-sol`, `high` |
-| Difficult | Judgment with nothing to catch a wrong answer | `difficult-worker` — `claude-opus-5-5`, `high` | `difficult_worker` — `gpt-6.2-astra`, `medium` |
+| Difficult | Judgment with nothing to catch a wrong answer | `difficult-worker` — `claude-opus-5-5`, `high` | `difficult_worker` — `gpt-6.3-astra`, `medium` |
 
-Fable 5.2 and GPT-6.2 Astra are the preferred orchestrators. Fable is a worker
+Fable 5.2 and GPT-6.3 Astra are the preferred orchestrators. Fable is a worker
 only on an explicit request or after the difficult route has failed a task for
 a demonstrated capability reason. Astra is the difficult route on Codex, where
 no model sits between Sol and the frontier, and runs above medium effort only
@@ -321,8 +321,8 @@ model, a retry that changes one lever, or a task outside the pinned classes.
 
 Mechanical and scout share a model and effort but carry different contracts:
 one changes exactly what it is told to, and the other changes nothing. The
-difficult route runs GPT-6.2 Astra, which OpenAI's
-[current model guidance](https://learn.chatgpt.com/docs/whats-new/gpt-62-astra-sol)
+difficult route runs GPT-6.3 Astra, the successor to the GPT-6.2 Astra that
+OpenAI's [model guidance](https://learn.chatgpt.com/docs/whats-new/gpt-62-astra-sol)
 positions for complex reasoning.
 
 The `PreToolUse` hook validates the declared route and rejects model or effort
@@ -432,6 +432,10 @@ process ran with `--model gemini-4-argon-high`.
 On 2026-11-22 Gemini 4 Neon replaced Hydrogen and Argon as the Gemini model for
 ordinary, thorough, and difficult work. Antigravity CLI 1.5.14 listed it and
 completed a headless turn on `gemini-4-neon-medium`, `-high`, and `-xhigh`.
+
+On 2026-12-11 GPT-6.3 Astra replaced GPT-6.2 Astra on the difficult route and
+as the preferred Codex orchestrator, still at medium effort. Codex CLI 0.177.1
+listed it and completed a headless turn on `gpt-6.3-astra`.
 
 The status command is read-only and makes no model calls. It checks installation,
 effective configuration, and hook trust; passing it establishes eligibility,
