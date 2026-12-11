@@ -63,7 +63,7 @@ Load the `orchestration` skill before starting a worker and follow it; it owns s
 
 ```bash
 orca orchestration worker-start --agent claude --model claude-opus-5-5 --effort high --worktree current --spec-file spec.md
-orca orchestration worker-start --agent codex --model gpt-6.2-astra --effort medium --worktree current --spec-file spec.md
+orca orchestration worker-start --agent codex --model gpt-6.3-astra --effort medium --worktree current --spec-file spec.md
 orca orchestration worker-start --agent antigravity --model gemini-4-neon-high --worktree current --spec-file spec.md
 ```
 
@@ -71,7 +71,7 @@ The examples show each harness's difficult pairing, which is what a cross-model 
 
 #### Model and Effort
 
-The point of delegating is the best output for the least usage. Usage is paid per finished task, not per token, and a worker's failure is paid for a second time at the parent's rates. The right route is the cheapest one whose mistakes would be caught before the parent builds on them. Prefer Fable 5.2 (`claude-fable-5-2`) and GPT-6.2 Astra (`gpt-6.2-astra`) as orchestrators when available; the current parent keeps orchestration and judgment. I often work directly with these models, so already running on one is no reason to spawn another.
+The point of delegating is the best output for the least usage. Usage is paid per finished task, not per token, and a worker's failure is paid for a second time at the parent's rates. The right route is the cheapest one whose mistakes would be caught before the parent builds on them. Prefer Fable 5.2 (`claude-fable-5-2`) and GPT-6.3 Astra (`gpt-6.3-astra`) as orchestrators when available; the current parent keeps orchestration and judgment. I often work directly with these models, so already running on one is no reason to spawn another.
 
 Classify a task by what it needs, not by how much it matters. Two questions decide the class: how much the worker has to work out for itself, and whether a wrong or incomplete result would be caught cheaply, by a verification command or by the parent at a glance.
 
@@ -89,7 +89,7 @@ When two classes fit, these lines separate them. Work that changes nothing is sc
 | Scout | `scout-worker` — `claude-sonnet-5-5`, `high` | `scout_worker` — `gpt-6-luna`, `high` |
 | Ordinary | `ordinary-worker` — `claude-opus-5-5`, `medium` | `ordinary_worker` — `gpt-6.2-sol`, `medium` |
 | Thorough | `thorough-worker` — `claude-opus-5-5`, `high` | `thorough_worker` — `gpt-6.2-sol`, `high` |
-| Difficult | `difficult-worker` — `claude-opus-5-5`, `high` | `difficult_worker` — `gpt-6.2-astra`, `medium` |
+| Difficult | `difficult-worker` — `claude-opus-5-5`, `high` | `difficult_worker` — `gpt-6.3-astra`, `medium` |
 | Deliberate deviation | per-call `model` and `effort` | `custom_worker` — explicit model and effort |
 
 Model capability and reasoning effort are separate levers, and each tier has a band of effort worth paying for:
