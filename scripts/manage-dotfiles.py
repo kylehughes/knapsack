@@ -14,6 +14,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import stat
 import subprocess
@@ -23,7 +24,9 @@ import uuid
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
-from dotfile_composition import claude_overlay_for, compose_claude_settings, reconcile_codex_hooks
+from dotfile_composition import (
+    claude_owned_keys, compose_claude_settings, reconcile_claude_settings, reconcile_codex_hooks,
+)
 
 
 class InstallError(ValueError):
@@ -101,7 +104,7 @@ class Installer:
         self.conflicts = []
         self.actions = []
         self.preimages = {}
-        self.owned_desired = None
+        self.ownership = {}
 
     def git(self, *arguments):
         try:
@@ -492,62 +495,69 @@ class Installer:
                 self.remove_snapshot(stage)
             raise
 
-    def special_files(self, ledger, managed, write=False):
-        """Compose local JSON without claiming app-owned Codex hook content."""
-        composed = {}
+    def previous_claude_keys(self, ledger):
+        """Use the last clean checkout once when upgrading a file-only ledger."""
+        if "claude_owned" in ledger:
+            return ledger["claude_owned"]
+        receipt = self.state / "stage-two.json"
+        if (".claude/settings.json" not in ledger["files"]
+                or receipt.is_symlink() or not receipt.is_file()):
+            return {}
+        record = load_json(receipt)
+        if (not isinstance(record, dict) or record.get("home") != str(self.home)
+                or record.get("root") != str(self.root)):
+            return {}
+        source = record.get("source")
+        if not isinstance(source, dict) or source.get("dirty_shared_sources") is not False:
+            return {}
+        revision = source.get("revision")
+        if not isinstance(revision, str) or not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", revision):
+            return {}
+        try:
+            base = json.loads(self.git("cat-file", "blob", f"{revision}:dotfiles/merge/claude/settings.json"))
+        except ValueError:
+            # A shallow or replacement checkout may lack that revision. Never
+            # infer ownership of extra live settings from the incoming base.
+            return {}
+        return claude_owned_keys(base) if isinstance(base, dict) else {}
+
+    def read_settings(self, path, label):
+        """Remember the exact file used to compose a replacement so racing edits survive."""
+        current = self.view(path)
+        self.preimages[path] = (exists(current), file_signature(current))
+        if not exists(current):
+            return {}, None
+        if current.is_symlink() or not current.is_file():
+            raise InstallError(f"{label} must materialize as a regular file")
+        data = current.read_bytes()
+        if signature(data, current.stat().st_mode & 0o111) != self.preimages[path][1]:
+            raise InstallError(f"{label} changed during composition")
+        return self.decode_json(data, current), data
+
+    def special_files(self, ledger, managed):
+        """Patch only declared Claude settings and the owned Codex hook."""
         claude = self.root / "dotfiles/merge/claude/settings.json"
         if claude.exists():
             overlay_path = self.view(self.home / ".claude/settings.machine.json")
-            if overlay_path.is_symlink():
+            if overlay_path.is_symlink() or (exists(overlay_path) and not overlay_path.is_file()):
                 raise InstallError("Claude machine overlay must be a regular local file")
             overlay = load_json(overlay_path) if exists(overlay_path) else {}
-            desired = compose_claude_settings(load_json(claude), overlay)
+            declared = compose_claude_settings(load_json(claude), overlay)
             path = self.home / ".claude/settings.json"
-            current = self.view(path)
-            self.preimages[path] = (exists(current), file_signature(current))
-            if exists(current):
-                if current.is_symlink() or not current.is_file():
-                    raise InstallError("Claude settings must materialize as a regular file")
-                current_bytes = current.read_bytes()
-                value = self.decode_json(current_bytes, current)
-                if signature(current_bytes, current.stat().st_mode & 0o111) != self.preimages[path][1]:
-                    raise InstallError("Claude settings changed during composition")
-                compose_claude_settings(value, {})
-                baseline = ledger["files"].get(str(path.relative_to(self.home)))
-                if value != desired and file_signature(current) != baseline:
-                    # Settings changed through the app since the last install are
-                    # this Mac's own. Keep them in its overlay instead of stopping.
-                    overlay = claude_overlay_for(load_json(claude), value)
-                    desired = compose_claude_settings(load_json(claude), overlay)
-                    relative = ".claude/settings.machine.json"
-                    self.actions.append(("capture", relative))
-                    if write:
-                        self.safe_ancestors(self.home / relative)
-                        atomic_write(self.home / relative, json_bytes(overlay), 0o600)
-                # Semantically equal bootstrap content can retain formatting.
-                if value == desired:
-                    composed[path] = (current_bytes, 0o600)
-                else:
-                    composed[path] = (json_bytes(desired), 0o600)
-            else:
-                composed[path] = (json_bytes(desired), 0o600)
+            value, current_bytes = self.read_settings(path, "Claude settings")
+            desired, owned = reconcile_claude_settings(value, declared, self.previous_claude_keys(ledger))
+            # Preserve formatting but distinguish JSON booleans from numbers.
+            same = json.dumps(value, sort_keys=True) == json.dumps(desired, sort_keys=True)
+            managed[path] = (current_bytes if same and current_bytes is not None else json_bytes(desired), 0o600)
+            self.ownership[path] = ("claude_owned", owned)
         hooks = self.root / "dotfiles/merge/codex/hooks.json"
         if hooks.exists():
             path = self.home / ".codex/hooks.json"
-            current = self.view(path)
-            self.preimages[path] = (exists(current), file_signature(current))
-            if exists(current) and (current.is_symlink() or not current.is_file()):
-                raise InstallError("Codex hooks must materialize as a regular file")
-            current_bytes = current.read_bytes() if exists(current) else None
-            value = self.decode_json(current_bytes, current) if current_bytes is not None else {}
-            if current_bytes is not None and signature(current_bytes, current.stat().st_mode & 0o111) != self.preimages[path][1]:
-                raise InstallError("Codex hooks changed during composition")
+            value, current_bytes = self.read_settings(path, "Codex hooks")
             desired, owned = reconcile_codex_hooks(value, load_json(hooks), ledger.get("codex_owned"))
             data = current_bytes if value == desired and current_bytes is not None else json_bytes(desired)
-            composed[path] = (data, 0o600)
-            self.owned_desired = owned
-        managed.update(composed)
-        return composed
+            managed[path] = (data, 0o600)
+            self.ownership[path] = ("codex_owned", owned)
 
     @staticmethod
     def decode_json(data, path):
@@ -562,7 +572,6 @@ class Installer:
     def apply_files(self, managed, seeds, ledger, write=False):
         previous = deepcopy(ledger["files"])
         updated = deepcopy(previous)
-        hook_path = self.home / ".codex/hooks.json"
         for path, (data, mode) in sorted(managed.items(), key=lambda item: str(item[0])):
             relative = str(path.relative_to(self.home))
             desired = signature(data, mode & 0o111)
@@ -576,20 +585,23 @@ class Installer:
                 action = "install"
             elif current == desired:
                 action = "adopt" if relative not in previous else "unchanged"
-            elif path == hook_path and current is not None:
+            elif path in self.ownership and current is not None:
                 action = "reconcile"
             elif current is not None and previous.get(relative) == current:
                 action = "update"
             else:
                 self.conflict(path, "local content, type, or execute mode differs; preserved")
                 continue
-            self.actions.append((action, relative))
             if write and action in {"install", "update", "reconcile"}:
                 self.safe_ancestors(path)
                 atomic_write(path, data, mode, expected=preimage)
+            if path in self.ownership:
+                field, owned = self.ownership[path]
+                if action == "unchanged" and ledger.get(field) != owned:
+                    action = "adopt"
+                ledger[field] = owned
+            self.actions.append((action, relative))
             updated[relative] = desired
-            if path == hook_path and self.owned_desired is not None:
-                ledger["codex_owned"] = deepcopy(self.owned_desired)
         managed_relatives = {str(path.relative_to(self.home)) for path in managed}
         # JSON conflicts must not accidentally retire a still-configured file.
         protected = {".claude/settings.json", ".codex/hooks.json"}
@@ -656,19 +668,26 @@ class Installer:
         links = self.legacy_links(paths)
         if command == "apply":
             with self.lock():
+                ledger = self.ledger()
                 receipt_path = self.state / "stage-two.json"
                 if exists(receipt_path):
                     if receipt_path.is_symlink() or not receipt_path.is_file():
                         raise InstallError("invalid stage-two receipt")
+                    # Keep the last install's keys available for a retry if an app
+                    # interrupts the first upgrade after we invalidate the receipt.
+                    if "claude_owned" not in ledger:
+                        previous = self.previous_claude_keys(ledger)
+                        if previous:
+                            ledger["claude_owned"] = previous
+                            atomic_write(self.state / "ledger.json", json_bytes(ledger))
                     receipt_path.unlink()
                 self.recover()
-                ledger = self.ledger()
                 self.preflight(paths, allow_legacy=True)
                 for link in self.legacy_links(paths):
                     self.actions.append(("detach", str(link.relative_to(self.home))))
                     self.detach(link)
                 self.preflight(paths)
-                self.special_files(ledger, managed, write=True)
+                self.special_files(ledger, managed)
                 self.apply_files(managed, seeds, ledger, write=True)
                 backlinks = self.scan_backlinks(self.isolation_roots(managed))
                 for path in backlinks:

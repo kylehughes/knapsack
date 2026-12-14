@@ -160,28 +160,110 @@ class InstallerTests(unittest.TestCase):
         self.run_command("apply")
         self.assertEqual(MANAGER.load_json(self.home / ".codex/hooks.json"), hook_json)
 
-    def test_claude_settings_changed_in_the_app_become_this_macs_overlay(self):
+    def test_claude_app_edits_stay_local_and_declared_values_are_enforced(self):
+        current = self.write(".claude/settings.json", '{"model":"other","local":"private"}', home=True)
         self.run_command("apply")
-        current = self.home / ".claude/settings.json"
-        settings = MANAGER.load_json(current)
-        settings.update({"model": "private-value", "secret": "do-not-print"})
+        overlay = self.home / ".claude/settings.machine.json"
+        self.assertEqual(MANAGER.load_json(current), {"model": "worker", "local": "private", "enabledPlugins": {}})
+        self.assertEqual(MANAGER.load_json(overlay), {})
+
+        # Reformatting or installing an unrelated plugin needs no repair.
+        settings = {"model": "worker", "enabledPlugins": {"work": True}, "local": "do-not-print"}
         current.write_text(json.dumps(settings))
-        self.assertIn("capture: .claude/settings.machine.json", self.run_command("plan"))
-        self.run_command("check", 1)
-        text = self.run_command("apply")
-        self.assertNotIn("private-value", text)
-        self.assertNotIn("do-not-print", text)
-        self.assertEqual(MANAGER.load_json(current), settings)
-        self.assertEqual(
-            MANAGER.load_json(self.home / ".claude/settings.machine.json"),
-            {"model": "private-value", "secret": "do-not-print"},
-        )
+        before = current.read_bytes()
+        self.assertEqual(self.run_command("plan"), "")
         self.run_command("check")
-        # A later base change still reaches every key this Mac has not made its own.
-        base = self.root / "dotfiles/merge/claude/settings.json"
-        base.write_text('{"model":"worker","enabledPlugins":{},"effortLevel":"high"}\n')
+        self.assertEqual(self.run_command("apply"), "")
+        self.assertEqual(current.read_bytes(), before)
+
+        # An explicit exception wins even if the app and base both changed.
+        overlay.write_text('{"model":"private-override"}\n')
+        current.write_text(json.dumps({**settings, "model": "app-choice"}))
+        self.write("dotfiles/merge/claude/settings.json", '{"model":"new","enabledPlugins":{},"effortLevel":"high"}')
+        before = self.tree(self.home)
+        self.assertIn("reconcile: .claude/settings.json", self.run_command("plan"))
+        self.run_command("check", 1)
+        self.assertEqual(self.tree(self.home), before)
+        text = self.run_command("apply")
+        self.assertEqual(overlay.read_text(), '{"model":"private-override"}\n')
+        self.assertEqual(MANAGER.load_json(current), {**settings, "model": "private-override", "effortLevel": "high"})
+        for secret in ("private-override", "do-not-print", "app-choice"):
+            self.assertNotIn(secret, text + (self.state / "ledger.json").read_text())
+
+        overlay.write_text("{}")
         self.run_command("apply")
-        self.assertEqual(MANAGER.load_json(current), {**settings, "effortLevel": "high"})
+        self.assertEqual(MANAGER.load_json(current), {**settings, "model": "new", "effortLevel": "high"})
+        self.run_command("check")
+
+    def test_first_upgrade_retires_only_known_shared_keys_from_the_last_clean_install(self):
+        base = self.write("dotfiles/merge/claude/settings.json", '{"enabledPlugins":{"old":true}}')
+        self.git("add", ".")
+        self.git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.com", "commit", "-qm", "Old plugin")
+        self.run_command("apply")
+        # Previous installers saved the source revision and a file hash, but no key names.
+        ledger = self.state / "ledger.json"
+        old = MANAGER.load_json(ledger)
+        old.pop("claude_owned", None)
+        ledger.write_text(json.dumps(old))
+        current = self.write(".claude/settings.json", '{"enabledPlugins":{"old":true,"work":true}}', home=True)
+        base.write_text('{"enabledPlugins":{"new":true}}')
+        self.assertIn("reconcile: .claude/settings.json", self.run_command("plan"))
+        # A writer can interrupt the upgrade after the old receipt is invalidated.
+        apply_files = MANAGER.Installer.apply_files
+
+        def edit_before_apply(installer, *args, **kwargs):
+            current.write_text('{"enabledPlugins":{"old":true,"work":false}}')
+            apply_files(installer, *args, **kwargs)
+
+        with mock.patch.object(MANAGER.Installer, "apply_files", edit_before_apply):
+            self.assertIn("changed after composition", self.run_command("apply", 1))
+        self.assertFalse((self.state / "stage-two.json").exists())
+        self.run_command("apply")
+        self.assertEqual(MANAGER.load_json(current), {"enabledPlugins": {"work": False, "new": True}})
+        self.assertEqual(self.run_command("apply"), "")
+        self.run_command("check")
+
+    def test_claude_concurrent_edit_preserves_the_file_and_previous_ownership(self):
+        self.run_command("apply")
+        self.write("dotfiles/merge/claude/settings.json", '{"new":true}')
+        installer = self.installer()
+        managed, seeds = installer.manifest()
+        ledger = installer.ledger()
+        previous = deepcopy(ledger["claude_owned"])
+        installer.special_files(ledger, managed)
+        current = self.write(".claude/settings.json", '{"model":"worker","unrelated":1}', home=True)
+        installer.apply_files(managed, seeds, ledger, write=True)
+        self.assertTrue(installer.conflicts)
+        self.assertEqual(MANAGER.load_json(current), {"model": "worker", "unrelated": 1})
+        self.assertEqual(ledger["claude_owned"], previous)
+
+    def test_upgrade_without_reliable_history_preserves_unknown_keys(self):
+        self.run_command("apply")
+        ledger = self.state / "ledger.json"
+        old = MANAGER.load_json(ledger)
+        del old["claude_owned"]
+        ledger.write_text(json.dumps(old))
+        receipt = self.state / "stage-two.json"
+        record = MANAGER.load_json(receipt)
+        record["source"]["dirty_shared_sources"] = True
+        receipt.write_text(json.dumps(record))
+        self.write("dotfiles/merge/claude/settings.json", '{"enabledPlugins":{"new":true}}')
+        self.run_command("apply")
+        self.assertEqual(MANAGER.load_json(self.home / ".claude/settings.json"),
+                         {"model": "worker", "enabledPlugins": {"new": True}})
+        self.run_command("check")
+
+    def test_malformed_claude_inputs_are_preserved_without_printing_values(self):
+        self.run_command("apply")
+        for name in ("settings.json", "settings.machine.json"):
+            path = self.home / ".claude" / name
+            before = path.read_bytes()
+            for malformed in ('{"secret":"DO_NOT_PRINT"', '{"enabledPlugins":"DO_NOT_PRINT"}'):
+                with self.subTest(name=name, malformed=malformed):
+                    path.write_text(malformed)
+                    self.assertNotIn("DO_NOT_PRINT", self.run_command("apply", 1))
+                    self.assertEqual(path.read_text(), malformed)
+            path.write_bytes(before)
 
     def test_malformed_composition_is_untouched(self):
         for contents in ('{"hooks":[]}', '{"hooks": {"PreToolUse": [1]}}', "bad-json"):

@@ -41,18 +41,39 @@ class ClaudeCompositionTests(unittest.TestCase):
         result["permissions"]["allow"].append("Edit")
         self.assertEqual((base, overlay), originals)
 
-    def test_overlay_for_settings_in_use_round_trips(self):
-        base = {"model": "a", "permissions": {"allow": ["x"], "defaultMode": "edit"}, "enabledPlugins": {"p": True}}
-        current = {"model": "b", "permissions": {"allow": ["x", "y"], "defaultMode": "edit"},
-                   "enabledPlugins": {"p": True, "q": False}, "local": 1}
-        snapshot = deepcopy((base, current))
-        overlay = COMPOSITION.claude_overlay_for(base, current)
-        self.assertEqual(overlay, {"model": "b", "permissions": {"allow": ["x", "y"]},
-                                   "enabledPlugins": {"q": False}, "local": 1})
-        self.assertEqual(COMPOSITION.compose_claude_settings(base, overlay), current)
-        self.assertEqual((base, current), snapshot)
-        # A base key removed in the app cannot be expressed and composes back in.
-        self.assertEqual(COMPOSITION.compose_claude_settings(base, COMPOSITION.claude_overlay_for(base, {})), base)
+    def test_reconcile_retires_only_owned_keys_and_preserves_local_siblings(self):
+        previous = {
+            "permissions": {"allow": ["old"], "defaultMode": "edit"},
+            "enabledPlugins": {"old": True}, "hooks": {"Stop": [{"command": "shared"}]},
+            "nested": {"section": {"retired": 1}}, "obsolete": True,
+        }
+        current, owned = COMPOSITION.reconcile_claude_settings({}, previous, {})
+        current["permissions"].update(allow=["app"], deny=["local"])
+        current["hooks"]["SessionStart"] = [{"command": "local"}]
+        current["enabledPlugins"].update(old=False, work=True)
+        desired = {"permissions": {"allow": ["new"]}, "enabledPlugins": {"new": True}}
+        snapshot = deepcopy((current, desired, owned))
+        result, next_owned = COMPOSITION.reconcile_claude_settings(current, desired, owned)
+        self.assertEqual((current, desired, owned), snapshot)
+        self.assertEqual(result, {
+            "permissions": {"allow": ["new"], "deny": ["local"]},
+            "enabledPlugins": {"new": True, "work": True},
+            "hooks": {"SessionStart": [{"command": "local"}]},
+        })
+        self.assertEqual(next_owned, {"permissions": {"allow": None}, "enabledPlugins": {"new": None}})
+        self.assertEqual(COMPOSITION.reconcile_claude_settings(result, desired, next_owned), (result, next_owned))
+
+    def test_retired_plugin_can_be_added_back_locally(self):
+        live, owned = COMPOSITION.reconcile_claude_settings({}, {"enabledPlugins": {"old": True}}, {})
+        live, owned = COMPOSITION.reconcile_claude_settings(live, {}, owned)
+        self.assertEqual(live, {})
+        live["enabledPlugins"] = {"old": True}
+        self.assertEqual(COMPOSITION.reconcile_claude_settings(live, {}, owned), (live, {}))
+
+    def test_malformed_claude_ownership_is_rejected(self):
+        for previous in (None, [], {"model": "secret"}, {"enabledPlugins": None}, {"hooks": {"Stop": []}}):
+            with self.subTest(previous=previous), self.assertRaises(COMPOSITION.CompositionError):
+                COMPOSITION.reconcile_claude_settings({}, {}, previous)
 
     def test_leaf_types_can_be_replaced(self):
         self.assertEqual(COMPOSITION.compose_claude_settings(

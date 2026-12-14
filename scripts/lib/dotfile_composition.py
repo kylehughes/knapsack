@@ -26,6 +26,16 @@ def _validate_claude(value, label):
             _object(value[field], f"{label}.{field}")
 
 
+def _merge_objects(left, right):
+    result = deepcopy(left)
+    for key, value in right.items():
+        if isinstance(value, dict) and isinstance(result.get(key), dict):
+            result[key] = _merge_objects(result[key], value)
+        else:
+            result[key] = deepcopy(value)
+    return result
+
+
 def compose_claude_settings(base, overlay):
     """Recursively merge objects, replacing arrays and all other leaf values.
 
@@ -34,42 +44,44 @@ def compose_claude_settings(base, overlay):
     """
     _validate_claude(base, "base")
     _validate_claude(overlay, "overlay")
-
-    def merge(left, right):
-        result = deepcopy(left)
-        for key, value in right.items():
-            if isinstance(value, dict) and isinstance(result.get(key), dict):
-                result[key] = merge(result[key], value)
-            else:
-                result[key] = deepcopy(value)
-        return result
-
-    return merge(base, overlay)
+    return _merge_objects(base, overlay)
 
 
-def claude_overlay_for(base, current):
-    """Return the overlay that makes the base compose to the settings in use.
+def claude_owned_keys(settings):
+    """Record declared key names without copying values or array contents into the ledger."""
+    return {key: claude_owned_keys(value) if isinstance(value, dict) else None
+            for key, value in settings.items()}
 
-    A setting changed through the app becomes this Mac's own value. A base key
-    the app removed cannot be expressed by an overlay and composes back in.
-    """
-    _validate_claude(base, "base")
-    _validate_claude(current, "current")
 
-    def difference(left, right):
-        result = {}
-        for key, value in right.items():
-            if key not in left:
-                result[key] = deepcopy(value)
-            elif isinstance(value, dict) and isinstance(left[key], dict):
-                nested = difference(left[key], value)
-                if nested:
-                    result[key] = nested
-            elif value != left[key]:
-                result[key] = deepcopy(value)
-        return result
+def reconcile_claude_settings(existing, desired, previous_owned):
+    """Enforce declarations, retiring only entries managed on the previous install."""
+    _validate_claude(existing, "current Claude settings")
+    _validate_claude(desired, "declared Claude settings")
+    _validate_claude(previous_owned, "previous Claude ownership")
+    if previous_owned != claude_owned_keys(previous_owned):
+        raise CompositionError("invalid Claude ownership record")
+    result = _merge_objects(existing, desired)
 
-    return difference(base, current)
+    # Retire a named plugin or marketplace as a unit. App-added metadata alone
+    # would leave a registration behind after a removal or rename.
+    for field in ("enabledPlugins", "extraKnownMarketplaces"):
+        for name in previous_owned.get(field, {}).keys() - desired.get(field, {}).keys():
+            result.get(field, {}).pop(name, None)
+
+    def retire(live, previous, declared):
+        for key, old in previous.items():
+            if key not in live:
+                continue
+            if isinstance(old, dict) and isinstance(live[key], dict):
+                retire(live[key], old, declared.get(key, {}))
+                # Preserve local siblings even when the entire shared section disappears.
+                if live[key]:
+                    continue
+            if key not in declared:
+                del live[key]
+
+    retire(result, previous_owned, desired)
+    return result, claude_owned_keys(desired)
 
 
 def _validate_hooks(value, label):
