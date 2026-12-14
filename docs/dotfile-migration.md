@@ -46,7 +46,7 @@ missing. Resolve the reported path explicitly; do not force a replacement.
 
 ### Resolve Configuration Conflicts
 
-An existing file with no known installed baseline is adopted only when it
+An existing copy of a shared file with no known installed baseline is adopted only when it
 matches the desired shared configuration. After that, setup updates it only
 while it still matches the recorded version.
 
@@ -56,11 +56,15 @@ tool's local override, such as `~/.gitconfig_local` or
 `~/.claude/settings.machine.json`. If a local edit should be discarded, preserve
 it in a local backup before removing the destination and rerunning setup.
 
-Claude settings preserve the existing merge semantics: objects merge
-recursively, and an overlay array replaces the entire base array. Settings that
-differ from the composed result, on a first installation or after a change made
-through the app, are kept: setup writes the difference into that Mac's overlay
-without printing any values.
+For [Claude settings](../README.md#claude-settings), setup applies the shared
+base and explicit overrides, preserving unrelated app settings. Older versions
+saved app edits in the overlay. Those entries still take precedence. Remove an
+override to follow its shared setting again.
+
+The installer records managed key names locally. On the first upgrade from a
+file-only ledger, it looks up the shared settings from the last clean install
+to identify retired entries. If that revision is unavailable or the install
+used uncommitted sources, setup preserves unrecognized entries.
 
 Codex reconciliation owns only the routing handler. It preserves unrelated
 hooks and metadata, including Orca's integration. A local edit to the owned

@@ -49,24 +49,25 @@ check_agents() {
         elif ! check_claude_plugin_structure "$overlay" "Claude settings overlay"; then
             failed=1
         fi
-        check_agent_isolated "$current" "Generated Claude settings" || failed=1
-        if ! check_json_object "$current" "Generated Claude settings"; then
+        check_agent_isolated "$current" "Claude settings file" || failed=1
+        if ! check_json_object "$current" "Claude settings file"; then
             failed=1
-        elif ! check_claude_plugin_structure "$current" "Generated Claude settings"; then
+        elif ! check_claude_plugin_structure "$current" "Claude settings file"; then
             failed=1
         elif [[ -f "$overlay" ]] && [[ -f "$base" ]]; then
-            # The setup merge owns the complete generated settings file.
+            # Applying declared settings again must preserve current settings.
             source "$repo_root/scripts/lib/claude-settings.sh"
             if ! expected="$(compose_claude_settings "$base" "$overlay")"; then
                 log_error "Could not compose expected Claude settings"
                 failed=1
-            elif ! cmp -s \
-                <(jq -eS . "$current" 2>/dev/null) \
-                <(printf '%s' "$expected" | jq -eS . 2>/dev/null); then
-                log_error "Generated Claude settings drift from the composed base and overlay; run make set-up/dotfiles"
+            elif ! jq -e -s '
+                length == 2 and (.[0] | type == "object") and
+                (.[1] | type == "object") and (.[0] * .[1] == .[0])
+            ' "$current" - > /dev/null 2>&1 <<< "$expected"; then
+                log_error "Claude settings differ from declared values; run make set-up/dotfiles"
                 failed=1
             else
-                log_success "Generated Claude settings match the composed base and overlay"
+                log_success "Claude settings match declared values"
             fi
         fi
 

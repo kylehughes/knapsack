@@ -24,11 +24,11 @@ source ~/.zshrc
 When modifying dotfiles:
 - Git-tracked files in `dotfiles/shared/` are installed as independent copies. Edits require `make set-up/dotfiles`.
 - Files in `dotfiles/seed/` seed local settings only when absent; existing seeds are never overwritten.
-- Files in `dotfiles/merge/` (e.g. Claude Code settings) are deep-merged with a machine-local overlay (`~/.claude/settings.machine.json`, auto-created as `{}` if missing) and written, not linked, to their destination. Objects merge; nested arrays such as `permissions.allow` and each hooks event array replace the base value wholesale. Codex hooks use a separate owned-handler reconciler from `dotfiles/merge/codex/hooks.json`; unrelated local hooks are preserved.
+- Claude settings in `dotfiles/merge/claude/settings.json` are combined with `~/.claude/settings.machine.json` (created as `{}` if missing). Objects merge by key. Arrays such as `permissions.allow` and each hook event array are replaced as a unit. Codex hooks use a separate owned-handler reconciler from `dotfiles/merge/codex/hooks.json` that preserves unrelated local hooks.
 - Local git configuration goes in `~/.gitconfig_local` (not tracked in repo)
 - XDG config directories are real local directories; setup copies only explicitly tracked shared files into them.
 
-Knapsack generates Claude Code's full settings, including plugin declarations, from the tracked base and machine overlay. Setup keeps a setting changed through the Claude app in that Mac's overlay; move it to the base to share it. Codex plugins are managed locally through its app or CLI.
+Setup enforces declared Claude settings and retires previously managed entries that disappear from both the base and overlay. Other settings and plugins stay local. Put permanent exceptions in the machine overlay. Setup never copies app edits into it. Codex plugins are managed locally through its app or CLI.
 
 ## Repository Structure
 

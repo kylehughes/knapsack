@@ -30,9 +30,8 @@ make set-up/performance     # Tune macOS for heavy parallel development (opt-in)
 
 ## Updating Configuration
 
-Pulling applies itself. `make set-up/repository-hook`, which `make set-up/all`
-runs, installs Git hooks that run setup after every pull, so another Mac needs
-only:
+After `make set-up/all` installs the [Git hooks](#development), pulling runs setup
+automatically on either Mac.
 
 ```sh
 git pull
@@ -49,12 +48,11 @@ make check/dotfiles
 
 Restart the relevant app or shell after applying changes.
 
-Setup records the contents and executable bits it last installed. It updates
-unchanged managed files, preserves unrelated files, and reports conflicts instead
-of replacing local edits. Review each conflict: shared changes belong in the
-repository; machine-specific settings belong in a supported local override.
-Back up an unwanted local edit before removing that destination and rerunning
-setup. There is no automatic import of local settings into Git.
+For files copied from `dotfiles/shared/`, setup checks the contents and executable
+bits it last installed. It reports a conflict if you edited the installed copy.
+Move shared edits into the repository and machine-specific edits into a local
+override. Back up an unwanted edit before removing the destination and rerunning
+setup. [Claude settings](#claude-settings) have separate rules.
 
 **Installations that still use symlinks need Stage 1 before this release.**
 Follow the [migration guide](docs/dotfile-migration.md) at its pinned Stage 1
@@ -67,7 +65,7 @@ the update commands above.
 | --- | --- | --- |
 | Shared source | Git-tracked files are copied individually; installed directories stay local. | Agent instructions and profiles, shell functions, terminal themes, Vim plugins. |
 | Local seed | Create only when absent; never update or retire automatically. | `~/.gitconfig_local`. |
-| Composed settings | Combine the shared base with the local overlay; keep app edits in the overlay. | Claude settings and plugin declarations. |
+| Declared settings | Apply shared settings and explicit local overrides. Preserve other entries. | Claude settings and plugin declarations. |
 | Live preferences | Patch selected preferences from the base and overlay after the app quits. | Orca settings. |
 | Owned hook entry | Reconcile only Knapsack's routing handler, preserving all other local entries. | Codex hooks alongside Orca's integration. |
 | Runtime or machine state | Remains outside the checkout and outside installation ownership. | Orca projects, credentials, trust, downloaded skills, caches, and local functions. |
@@ -78,18 +76,23 @@ Codex and Antigravity reuse the Claude instructions; their installed files are
 independent copies. Ownership is recorded by installed destination, so renaming
 a source directory does not re-adopt or retire installed files.
 
-Claude settings use `dotfiles/merge/claude/settings.json` and the untracked
-`~/.claude/settings.machine.json`. Objects merge recursively; arrays, including
-permission lists and hook event arrays, replace the base array. A setting
-changed through the Claude app, such as the model or a plugin, is that Mac's
-own: setup writes the difference into the overlay and carries on. Shared
-changes still reach every key that Mac has not changed. An array it has
-changed, such as the permission list, stops following the base until the entry
-is removed from the overlay.
-
 The installation ledger, migration journal, and content backups live in
 `~/.local/state/knapsack/`. Keep them on their originating Mac. They are not shared
 configuration and must not be committed or copied to the other Mac.
+
+### Claude Settings
+
+- To share a setting or plugin, add it to `dotfiles/merge/claude/settings.json`.
+- To override it on one Mac, put that setting in `~/.claude/settings.machine.json`.
+  Setup creates this file if missing and leaves existing overrides intact, including
+  those saved by older versions. Remove an override to follow the shared value again.
+- Install a work-only plugin directly in Claude. It stays on that Mac.
+
+On each pull, setup restores the declared settings in `~/.claude/settings.json`.
+For example, changing a shared model in Claude lasts until the next setup.
+Knapsack remembers which entries it managed so a shared plugin rename removes
+the old registration. Other app settings stay untouched. Objects merge by key.
+Lists such as `permissions.allow` and each hook event's handlers are replaced as a unit.
 
 ### Orca Preferences
 
@@ -109,9 +112,8 @@ To keep preference changes made through Orca's UI, quit Orca, run
 `make capture/orca`, and review the base diff before applying settings again.
 Capture updates only keys already present in the tracked base; add new shared
 preferences there deliberately. Keep machine-specific values in the overlay.
-Unlike the dotfile installer, Orca setup reapplies the composed preferences
-without reporting local edits as conflicts. It saves the previous live data
-file as `orca-data.json.pre-knapsack` beside that file before writing a change.
+Orca setup saves the previous live data file as `orca-data.json.pre-knapsack`
+beside that file before writing a change.
 
 ## Shell Functions
 
@@ -219,10 +221,8 @@ Antigravity CLI (`~/.gemini/GEMINI.md`) receive copies of the same instructions,
 `CLAUDE.md` is maintained once. Delegated work runs as Orca workers, using
 Orca's `orchestration` skill, and quick read-only lookups use each runtime's
 native subagents. Codex's execution profiles choose model and effort while
-project instructions supply each worker's task or auditor's mandate. Claude Code's full
-settings, including plugin declarations and marketplaces, are generated from
-the tracked base and machine overlay. Setup keeps changes made through the
-Claude app in that Mac's overlay.
+project instructions supply each worker's task or auditor's mandate.
+[Claude settings](#claude-settings) include shared plugins and marketplaces.
 Codex manages plugins locally through its app or CLI.
 
 Run Gemini through Antigravity CLI with `agy`, or use
@@ -293,8 +293,8 @@ documentation into Markdown.
 ### Agent Verification
 
 `make check/agents` is read-only. It verifies Knapsack-owned instructions and
-agent copies, valid JSON and the expected complete generated Claude settings
-(including declared plugins), launcher syntax, and the registered MCP server's
+agent copies, valid JSON and the declared Claude settings (including plugins),
+launcher syntax, and the registered MCP server's
 expected URL and transport. It skips optional agent CLIs that are not installed.
 It does not require a Codex plugin inventory or perform network health checks.
 
@@ -447,7 +447,8 @@ See [Codex hooks](https://learn.chatgpt.com/docs/hooks).
 ## Development
 
 `make check/repository` checks source policy and runs isolated fixture tests.
-`make test/dotfiles` runs migration, composition, and repository-guard tests;
+`make test/dotfiles` exercises pulls on simulated work and personal Macs, migration,
+settings composition, and repository checks.
 `make test/agents` runs the agent configuration tests; `make test/shell-functions`
 checks the IPA helper with disposable IPAs and mocked Tailscale and Xcode commands;
 `make test/orca` runs the Orca settings tests. None needs your accounts or launches

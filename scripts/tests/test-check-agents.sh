@@ -20,6 +20,10 @@ expect_status() {
     [[ "$actual" -eq "$expected" ]] || { cat "$FIXTURE_ROOT/output" >&2; fail "expected exit $expected, got $actual"; }
 }
 expect_output() { grep -F "$1" "$FIXTURE_ROOT/output" > /dev/null || fail "missing diagnostic: $1"; }
+expect_claude_settings_drift() {
+    expect_status 1 run_check
+    expect_output "Claude settings differ from declared values"
+}
 snapshot() { find "$FIXTURE_ROOT/repo" "$FIXTURE_ROOT/user-dir" "$FIXTURE_ROOT/temp" -type f -exec shasum {} \; | sort; }
 
 make_repo() {
@@ -130,13 +134,69 @@ printf '{"setting":"base","enabledPlugins":{"shared":true},"extraKnownMarketplac
 # Plugin declarations in the overlay override base values and belong in current.
 printf '{"machine":"value","enabledPlugins":{"shared":false},"extraKnownMarketplaces":{"local":{}}}\n' > "$FIXTURE_ROOT/user-dir/.claude/settings.machine.json"
 expect_status 0 run_check
-expect_output "Generated Claude settings match"
+expect_output "Claude settings match declared values"
 
-# Removing declared plugin fields from current is generated-settings drift.
+# The live settings must include every declared plugin.
 printf '{"setting":"base","machine":"value"}\n' > "$FIXTURE_ROOT/user-dir/.claude/settings.json"
-expect_status 1 run_check
-expect_output "Generated Claude settings drift"
+expect_claude_settings_drift
 printf '{"setting":"base","machine":"value","enabledPlugins":{"shared":false},"extraKnownMarketplaces":{"shared":{},"local":{}}}\n' > "$FIXTURE_ROOT/user-dir/.claude/settings.json"
+
+# Live settings can add keys at any object depth alongside declared values.
+settings_base="$FIXTURE_ROOT/repo/dotfiles/merge/claude/settings.json"
+settings_overlay="$FIXTURE_ROOT/user-dir/.claude/settings.machine.json"
+settings_current="$FIXTURE_ROOT/user-dir/.claude/settings.json"
+cp "$settings_base" "$FIXTURE_ROOT/base.saved"
+cp "$settings_overlay" "$FIXTURE_ROOT/overlay.saved"
+cp "$settings_current" "$FIXTURE_ROOT/current.saved"
+jq '.permissions.allow = ["base rule"]' "$FIXTURE_ROOT/base.saved" > "$settings_base"
+jq '
+    .permissions.allow = ["first rule", "second rule"] |
+    .hooks.SessionStart = [{"matcher": "startup", "hooks": []}] |
+    .extraKnownMarketplaces.local.source = {"source": "github", "repo": "PRIVATE_REPO_SENTINEL"} |
+    .nullable = null
+' "$FIXTURE_ROOT/overlay.saved" > "$settings_overlay"
+cat > "$FIXTURE_ROOT/current-with-extras.json" <<'EOF'
+{
+    "setting": "base",
+    "machine": "value",
+    "enabledPlugins": {"shared": false, "local-plugin": true},
+    "extraKnownMarketplaces": {
+        "shared": {"metadata": {"local": true}},
+        "local": {"source": {"source": "github", "repo": "PRIVATE_REPO_SENTINEL", "localMetadata": true}},
+        "extra": {}
+    },
+    "permissions": {"allow": ["first rule", "second rule"], "deny": ["local rule"]},
+    "hooks": {
+        "SessionStart": [{"matcher": "startup", "hooks": []}],
+        "SessionEnd": [{"hooks": [{"type": "command", "command": "true"}]}]
+    },
+    "nullable": null,
+    "localSetting": true
+}
+EOF
+cp "$FIXTURE_ROOT/current-with-extras.json" "$settings_current"
+before="$(snapshot)"
+expect_status 0 run_check
+expect_output "Claude settings match declared values"
+[[ "$before" = "$(snapshot)" ]] || fail "check changed settings with local keys"
+
+# Declared scalars must be present and arrays must match as complete values.
+for filter in \
+    'del(.nullable)' \
+    'del(.enabledPlugins.shared)' \
+    '.enabledPlugins.shared = true' \
+    '.extraKnownMarketplaces.local.source.repo += "-different"' \
+    '.permissions.allow |= reverse' \
+    '.permissions.allow += ["local rule"]' \
+    '.permissions.allow = ["first rule"]' \
+    '.hooks.SessionStart[0].localMetadata = true'; do
+    jq "$filter" "$FIXTURE_ROOT/current-with-extras.json" > "$settings_current"
+    expect_claude_settings_drift
+    if grep -q 'PRIVATE_REPO_SENTINEL' "$FIXTURE_ROOT/output"; then fail "checker exposed a settings value"; fi
+done
+mv "$FIXTURE_ROOT/base.saved" "$settings_base"
+mv "$FIXTURE_ROOT/overlay.saved" "$settings_overlay"
+mv "$FIXTURE_ROOT/current.saved" "$settings_current"
 
 # A successful CLI command must still return one complete registration.
 : > "$FIXTURE_ROOT/codex.json"
@@ -201,17 +261,16 @@ cp -p "$FIXTURE_ROOT/repo/dotfiles/shared/codex/agents/example-worker.toml" "$FI
 
 printf '{"sentinel":"DO_NOT_PRINT_SECRET"' > "$FIXTURE_ROOT/user-dir/.claude/settings.json"
 expect_status 1 run_check
-expect_output "Generated Claude settings must be a valid JSON object"
+expect_output "Claude settings file must be a valid JSON object"
 if grep -q 'DO_NOT_PRINT_SECRET' "$FIXTURE_ROOT/output"; then fail "checker exposed malformed JSON content"; fi
 printf '{"setting":"base","machine":"value"}\n{"extra":true}\n' > "$FIXTURE_ROOT/user-dir/.claude/settings.json"
 expect_status 1 run_check
-expect_output "Generated Claude settings must be a valid JSON object"
+expect_output "Claude settings file must be a valid JSON object"
 printf '{"enabledPlugins":false}\n' > "$FIXTURE_ROOT/user-dir/.claude/settings.machine.json"
 expect_status 1 run_check
 expect_output "Claude settings overlay plugin inventory fields must be objects"
 printf '{"machine":"value","enabledPlugins":{"shared":false},"extraKnownMarketplaces":{"local":{}}}\n' > "$FIXTURE_ROOT/user-dir/.claude/settings.machine.json"
 printf '{"setting":"drift","machine":"value","enabledPlugins":{"shared":false},"extraKnownMarketplaces":{"shared":{},"local":{}}}\n' > "$FIXTURE_ROOT/user-dir/.claude/settings.json"
-expect_status 1 run_check
-expect_output "Generated Claude settings drift"
+expect_claude_settings_drift
 
 echo "PASS: check-agents fixtures"

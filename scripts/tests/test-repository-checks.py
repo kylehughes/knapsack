@@ -171,6 +171,65 @@ class RepositoryTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
         self.assertIn("setup needs attention", result.stderr)
 
+    def test_pull_upgrades_two_macs_with_different_claude_settings(self):
+        # Run the actual pull hook and installer without exercising Codex registration.
+        self.write("Makefile", "set-up/codex-routing:\n\t@python3 -B scripts/manage-dotfiles.py apply\n")
+        for script in ("manage-dotfiles.py", "lib/dotfile_composition.py"):
+            self.write("scripts/" + script, (SCRIPTS / script).read_text())
+        base = self.write("dotfiles/merge/claude/settings.json", json.dumps({
+            "model": "old", "enabledPlugins": {"prose@old": True},
+            "extraKnownMarketplaces": {"old": {"source": {"repo": "shared/prose"}}},
+        }))
+        self.git("add", ".")
+        self.git("commit", "-qm", "Original shared plugins")
+
+        macs = {}
+        for name in ("work", "personal"):
+            home = (self.root.parent / name).resolve()
+            checkout = home / "Knapsack"
+            claude = home / ".claude"
+            claude.mkdir(parents=True)
+            self.git("clone", "-q", str(self.root), str(checkout))
+            env = dict(self.env, HOME=str(home))
+            subprocess.run([sys.executable, str(SCRIPTS / "set-up-repository-hook.py"), "--root", str(checkout)],
+                           env=env, check=True, capture_output=True)
+            overlay = claude / "settings.machine.json"
+            overlay.write_text('{"model":"work-model"}' if name == "work" else "{}")
+            subprocess.run([sys.executable, "scripts/manage-dotfiles.py", "apply"], cwd=checkout, env=env,
+                           check=True, capture_output=True)
+            current = claude / "settings.json"
+            live = json.loads(current.read_bytes())
+            if name == "work":
+                live["model"] = "app-choice"
+                live["enabledPlugins"]["work-only"] = True
+                live["extraKnownMarketplaces"]["old"]["autoUpdate"] = True
+                live["hooks"] = {"Stop": [{"command": "local"}]}
+            # The personal Mac only rewrites formatting before the same pull.
+            current.write_text(json.dumps(live))
+            macs[name] = (checkout, env, current, overlay.read_bytes())
+
+        base.write_text('{"model":"intermediate","enabledPlugins":{"temporary":true}}')
+        self.git("commit", "-qam", "Intermediate change")
+        new = {"model": "new", "enabledPlugins": {"prose@new": True, "distill": True},
+               "extraKnownMarketplaces": {"new": {"source": {"repo": "shared/prose"}}}}
+        base.write_text(json.dumps(new))
+        self.git("commit", "-qam", "Rename the marketplace and add a plugin")
+        for name, (checkout, env, current, overlay_bytes) in macs.items():
+            with self.subTest(mac=name):
+                pull = subprocess.run(["git", "pull", "--ff-only"], cwd=checkout, env=env, check=True,
+                                      capture_output=True, text=True)
+                self.assertNotIn("setup needs attention", pull.stderr)
+                expected = dict(new)
+                if name == "work":
+                    expected.update(model="work-model", enabledPlugins={**new["enabledPlugins"], "work-only": True},
+                                    hooks={"Stop": [{"command": "local"}]})
+                self.assertEqual(json.loads(current.read_bytes()), expected)
+                self.assertEqual(current.with_name("settings.machine.json").read_bytes(), overlay_bytes)
+                for command in ("check", "apply"):
+                    result = subprocess.run([sys.executable, "scripts/manage-dotfiles.py", command],
+                                            cwd=checkout, env=env, capture_output=True, text=True)
+                    self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+
     def test_customized_managed_hook_is_preserved(self):
         self.assertEqual(self.script("set-up-repository-hook.py").returncode, 0)
         hook = self.root / ".git/hooks/pre-commit"
