@@ -250,11 +250,11 @@ runtimes carry a route of the same name for each class:
 
 | Class | The work | Claude Code | Codex CLI |
 | --- | --- | --- | --- |
-| Mechanical | Exact instructions, nothing to interpret | `mechanical-worker` — `claude-sonnet-5-5`, `medium` | `mechanical_worker` — `gpt-6-luna`, `high` |
-| Scout | Find and report facts, changing nothing | `scout-worker` — `claude-sonnet-5-5`, `high` | `scout_worker` — `gpt-6-luna`, `high` |
-| Ordinary | Build to a clear contract that a check verifies | `ordinary-worker` — `claude-opus-5-5`, `medium` | `ordinary_worker` — `gpt-6.2-sol`, `medium` |
-| Thorough | Bounded work a check would not fully cover | `thorough-worker` — `claude-opus-5-5`, `high` | `thorough_worker` — `gpt-6.2-sol`, `high` |
-| Difficult | Judgment with nothing to catch a wrong answer | `difficult-worker` — `claude-opus-5-5`, `high` | `difficult_worker` — `gpt-6.3-astra`, `medium` |
+| Mechanical | Exact instructions, nothing to interpret | `mechanical-worker` — `claude-sonnet-5-6`, `medium` | `mechanical_worker` — `gpt-6-luna`, `high` |
+| Scout | Find and report facts, changing nothing | `scout-worker` — `claude-sonnet-5-6`, `high` | `scout_worker` — `gpt-6-luna`, `high` |
+| Ordinary | Build to a clear contract that a check verifies | `ordinary-worker` — `claude-opus-5-6`, `medium` | `ordinary_worker` — `gpt-6.2-sol`, `medium` |
+| Thorough | Bounded work a check would not fully cover | `thorough-worker` — `claude-opus-5-6`, `high` | `thorough_worker` — `gpt-6.2-sol`, `high` |
+| Difficult | Judgment with nothing to catch a wrong answer | `difficult-worker` — `claude-opus-5-6`, `high` | `difficult_worker` — `gpt-6.3-astra`, `medium` |
 
 Fable 5.2 and GPT-6.3 Astra are the preferred orchestrators. Fable is a worker
 only on an explicit request or after the difficult route has failed a task for
@@ -436,6 +436,17 @@ completed a headless turn on `gemini-4-neon-medium`, `-high`, and `-xhigh`.
 On 2026-12-11 GPT-6.3 Astra replaced GPT-6.2 Astra on the difficult route and
 as the preferred Codex orchestrator, still at medium effort. Codex CLI 0.177.1
 listed it and completed a headless turn on `gpt-6.3-astra`.
+
+On 2026-12-31 Claude Code routes moved from Sonnet 5.5 and Opus 5.5 to Sonnet
+5.6 (`claude-sonnet-5-6`) and Opus 5.6 (`claude-opus-5-6`) at the same efforts;
+Claude Code 2.1.356 completed headless turns on both. On Antigravity, Gemini
+Helium (`gemini-helium-medium` for mechanical, `gemini-helium-high` for scout)
+replaced the removed Gemini 3.8 Flash and became Neon's fallback ahead of
+Hydrogen, while Gemini 4 Carbon (`gemini-4-carbon-{low,medium,high}`) entered
+the inventory by request only; Antigravity CLI 1.6.2 listed them and completed
+headless turns on `gemini-helium-medium` and `gemini-helium-high`. Codex CLI
+0.179.0 confirmed `gpt-6-luna`, `gpt-6.2-sol`, and `gpt-6.3-astra` remain the
+latest Codex models.
 
 The status command is read-only and makes no model calls. It checks installation,
 effective configuration, and hook trust; passing it establishes eligibility,

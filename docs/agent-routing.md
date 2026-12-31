@@ -9,8 +9,8 @@ The policy that agents read every session is the Delegation section of
 short to carry: the reasoning, the evidence, the role of every model each
 harness offers, and the upkeep procedure. Read the policy first.
 
-Everything here was last verified on **2026-12-11** against Claude Code 2.1.345,
-Codex CLI 0.177.1, Antigravity CLI 1.5.14, and Orca 1.4.266.
+Everything here was last verified on **2026-12-31** against Claude Code 2.1.356,
+Codex CLI 0.179.0, Antigravity CLI 1.6.2, and Orca 1.4.329.
 
 ## Where Things Live
 
@@ -81,10 +81,11 @@ for itself, and whether a wrong or incomplete result would be caught cheaply.
 | Thorough | What is going on, or what the check misses | Partly, or late | Workhorse, high |
 | Difficult | The answer itself | Nothing | Strongest worker |
 
-Claude Code is the exception to the tier column. It runs each class one tier
-up: mechanical and scout on Sonnet, ordinary and thorough on Opus. The reasons
-are under Claude Code below. Antigravity follows the same idea for ordinary
-and thorough work, which run on Neon.
+Claude Code and Antigravity are the exceptions to the tier column. Both run
+each class one tier up: the workhorse (Sonnet 5.6, Gemini Helium) takes
+mechanical at `medium` and scout at `high`, and the strongest worker (Opus 5.6,
+Gemini 4 Neon) takes ordinary, thorough, and difficult. The reasons are under
+Claude Code and Antigravity CLI below.
 
 Importance is deliberately not a question. A one-line change to a payment path
 is still mechanical if the instructions are exact.
@@ -96,19 +97,22 @@ underperforms a cheaper one; above it a stronger model is the better buy.
 
 | Tier | Models today | Band | Why |
 | --- | --- | --- | --- |
-| Small | GPT-6 Luna, Gemini 3.8 Flash; Haiku 5.5, which holds no route | `high` | Luna costs about a twentieth of the workhorse price per token, so thoroughness is nearly free; Flash costs half of Hydrogen. The tier's failure mode at low effort is stopping early or skipping a check. |
-| Workhorse | Sonnet 5.5, GPT-6.2 Sol, Gemini 4 Hydrogen as Neon's fallback | `medium` to `high` | `medium` to `high` buys 7 to 15 points on coding benchmarks for about 1.7 times the cost. Past `high` the curve flattens. |
-| Strongest worker | Opus 5.5, GPT-6.3 Astra at `medium`, Gemini 4 Neon | `medium` to `high`, `xhigh` as a retry | At `low` it only matches the workhorse at `high`, and review work collapses. In Anthropic's measurements, Opus at `xhigh` costs about half of Fable at `high` for the same pass rate. |
-| Frontier | Fable 5.2, GPT-6.3 Astra above `medium` | By request | Fable is ahead of Opus by a few points for 1.5 to 2.4 times the cost. These are also the orchestrators, whose plan allowance workers would be spending. |
+| Small | GPT-6 Luna; Haiku 5.5, which holds no route | `high` | Luna costs about a twentieth of the workhorse price per token, so thoroughness is nearly free. The tier's failure mode at low effort is stopping early or skipping a check. |
+| Workhorse | Sonnet 5.6, GPT-6.2 Sol, Gemini Helium | `medium` to `high` | `medium` to `high` buys 5 to 15 points on coding and intelligence benchmarks for under twice the cost. Past `high` the curve flattens. |
+| Strongest worker | Opus 5.6, GPT-6.3 Astra at `medium`, Gemini 4 Neon | `medium` to `high`, `xhigh` as a retry | At `low` Opus 5.5 only matched Sonnet at `high`, and review work collapsed. In Anthropic's 5.5 measurements, Opus at `xhigh` cost about half of Fable at `high` for the same pass rate, and Opus 5.6 widens that lead at the same price. |
+| Frontier | Fable 5.2, GPT-6.3 Astra above `medium`, Gemini 4 Carbon | By request | Fable costs twice Opus per token, Astra above `medium` is the costliest Codex setting, and Carbon costs more per task than Neon without leading it on general benchmarks. Fable and Astra are also the orchestrators, whose plan allowance workers would be spending. |
 
 `max` is never pinned: both vendors describe diminishing returns there, and
-Anthropic calls it prone to overthinking. Codex's `ultra` is never given to a
-worker because it delegates on its own.
+Anthropic calls it prone to overthinking. Codex's `ultra` (which delegates on
+its own) and `persistent` (a 24-hour autonomous budget) are never given to a
+worker.
 
-"Frontier" means a vendor's most capable model: Fable 5.2 for Anthropic and
-GPT-6.3 Astra for OpenAI. Anthropic has a tier between its workhorse and its
-frontier model, and Opus fills it. OpenAI has none, so on Codex the strongest
-worker is Astra itself, held to `medium`.
+"Frontier" means a vendor's heaviest tier: Fable 5.2 for Anthropic, GPT-6.3
+Astra for OpenAI, and Gemini 4 Carbon for Google. Anthropic and Google have a
+tier between their workhorse and frontier models, filled by Opus and Neon
+(which now match or beat the frontier tier on many general benchmarks at lower
+cost). OpenAI has none, so on Codex the strongest worker is Astra itself, held
+to `medium`.
 
 ## Roster
 
@@ -118,11 +122,11 @@ the README. Keep each cell in the form
 
 | Class | Claude Code | Codex CLI |
 | --- | --- | --- |
-| Mechanical | `mechanical-worker` — `claude-sonnet-5-5`, `medium` | `mechanical_worker` — `gpt-6-luna`, `high` |
-| Scout | `scout-worker` — `claude-sonnet-5-5`, `high` | `scout_worker` — `gpt-6-luna`, `high` |
-| Ordinary | `ordinary-worker` — `claude-opus-5-5`, `medium` | `ordinary_worker` — `gpt-6.2-sol`, `medium` |
-| Thorough | `thorough-worker` — `claude-opus-5-5`, `high` | `thorough_worker` — `gpt-6.2-sol`, `high` |
-| Difficult | `difficult-worker` — `claude-opus-5-5`, `high` | `difficult_worker` — `gpt-6.3-astra`, `medium` |
+| Mechanical | `mechanical-worker` — `claude-sonnet-5-6`, `medium` | `mechanical_worker` — `gpt-6-luna`, `high` |
+| Scout | `scout-worker` — `claude-sonnet-5-6`, `high` | `scout_worker` — `gpt-6-luna`, `high` |
+| Ordinary | `ordinary-worker` — `claude-opus-5-6`, `medium` | `ordinary_worker` — `gpt-6.2-sol`, `medium` |
+| Thorough | `thorough-worker` — `claude-opus-5-6`, `high` | `thorough_worker` — `gpt-6.2-sol`, `high` |
+| Difficult | `difficult-worker` — `claude-opus-5-6`, `high` | `difficult_worker` — `gpt-6.3-astra`, `medium` |
 
 Deviations use the per-call `model` and `effort` parameters in Claude Code and
 `custom_worker` in Codex. Antigravity has no routes; see below.
@@ -132,11 +136,15 @@ Deviations use the per-call `model` and `effort` parameters in Claude Code and
 | Model | ID | Price per MTok, in / out | Claude Code default effort | Role |
 | --- | --- | --- | --- | --- |
 | Haiku 5.5 | `claude-haiku-5-5` | $0.10 / $0.50, or $0.50 / $2.50 on a request whose prompt exceeds 100,000 tokens | `medium` | Unrouted. Per call, only by request. |
-| Sonnet 5.5 | `claude-sonnet-5-5` (`sonnet`) | $2 / $10 | `medium` | Mechanical at `medium`, scout at `high` |
-| Opus 5.5 | `claude-opus-5-5` (`opus`) | $4 / $20 | `medium` | Ordinary at `medium`, thorough and difficult at `high` |
+| Sonnet 5.6 | `claude-sonnet-5-6` (`sonnet`) | $2 / $10 | `medium` | Mechanical at `medium`, scout at `high` |
+| Opus 5.6 | `claude-opus-5-6` (`opus`) | $4 / $20 | `medium` | Ordinary at `medium`, thorough and difficult at `high` |
 | Fable 5.2 | `claude-fable-5-2` (`fable`) | $8 / $40 | `medium` | Orchestrator. A worker only by request or after the difficult route fails. |
 
-All four support `low`, `medium`, `high`, `xhigh`, and `max`.
+All four support `low`, `medium`, `high`, `xhigh`, and `max`. Sonnet 5.6 and
+Opus 5.6 shipped on 2026-12-21 with always-on adaptive thinking at the same
+per-token prices and effort defaults as 5.5; Anthropic has not yet published a
+5.6 per-effort SWE-bench Pro table, so the SWE-bench Pro comparisons below come
+from Anthropic's 5.5 measurements.
 
 - **No small model.** Until 2026-11-19 mechanical and scout work ran on Haiku
   5.5 at `high`. They moved to Sonnet on preference, not on a measurement:
@@ -144,25 +152,25 @@ All four support `low`, `medium`, `high`, `xhigh`, and `max`.
   "high-volume and latency-sensitive work with checkable outputs," which is
   these two classes. The move buys fewer bad lookups and botched edits for the
   parent to notice and re-brief. Haiku remains available per call by request.
-- **Sonnet at `medium` for mechanical, `high` for scout.** Sonnet at `medium`
-  scored about 7 points below `high` on Anthropic's SWE-bench Pro subset for
-  about 59% of the cost. A mechanical task has exact instructions and a
-  verification command, so `medium` is enough. A scout's miss is a fact left
-  out of a report, which no command catches, and on the Artificial Analysis
-  index Sonnet at `medium` only matches Haiku at `high` (31 against 30), so
-  scouting at `medium` would have bought nothing.
-- **Opus wherever the worker makes a decision.** Until the same date ordinary
+- **Sonnet at `medium` for mechanical, `high` for scout.** On Anthropic's 5.5
+  SWE-bench Pro subset, Sonnet at `medium` scored about 7 points below `high`
+  for about 59% of the cost, and on the Artificial Analysis Intelligence Index
+  v5.1 Sonnet 5.6 keeps the same knee (`medium` 49 to `high` 54). A mechanical
+  task has exact instructions and a verification command, so `medium` is
+  enough. A scout's miss is a fact left out of a report, which no command
+  catches, so scouting runs at `high`.
+- **Opus wherever the worker makes a decision.** Until 2026-11-19 ordinary
   and thorough work ran on Sonnet at `medium` and `high`. They moved to Opus on
   working experience, not on a new benchmark: Opus has been efficient and
   reliable enough per finished task, and light enough on the plan allowance,
   that Sonnet's saving is not worth its misses on anything with a decision in
-  it. The measurements agree on quality and price the difference. On
-  Anthropic's SWE-bench Pro subset Opus at `medium` solved 92.8% for $0.22 per
-  solved task, against 87.6% for $0.11 for Sonnet at `high`, and Sonnet at
-  `medium` scored about 7 points lower still. Sonnet costs half as much per
-  task and fails more than one task in ten, and each failure is paid for again
-  at the parent's rates.
-- **What that gives up.** On Anthropic's defect search, Opus with Sonnet
+  it. Anthropic's 5.5 measurements agree on quality and price the difference:
+  on SWE-bench Pro Opus at `medium` solved 92.8% for $0.22 per solved task,
+  against 87.6% for $0.11 for Sonnet at `high`, and Sonnet at `medium` scored
+  about 7 points lower still. Sonnet costs half as much per task and fails more
+  than one task in ten, and each failure is paid for again at the parent's
+  rates.
+- **What that gives up.** On Anthropic's 5.5 defect search, Opus with Sonnet
   subagents cost about a third less than Opus alone for about the same score.
   If the allowance ever becomes the constraint, ordinary work is the first
   class to move back, to Sonnet at `high`.
@@ -170,19 +178,23 @@ All four support `low`, `medium`, `high`, `xhigh`, and `max`.
   difficult both run at `high`. The classes still differ in each worker's
   instructions and on Codex. A retry on Claude Code is therefore an effort
   step, ending at a per-call `xhigh`, before Fable is considered.
-- **Never Opus at `low`.** Opus at `low` and Sonnet at `high` land on the same
-  point (87.4% for $0.12 against 87.6% for $0.11 per solved task), so `low`
-  gives back what the move to Opus bought.
-- **Opus at `high` for thorough and difficult work.** On the SWE-bench Pro subset Opus moves
-  from 92.8% at `medium` to 95.3% at `high`, for $0.21 and $0.29 per task. On
-  Anthropic's defect-search benchmark it scored 34 points lower at `low` than at
-  `medium`, so judgment work is the most effort-sensitive kind there is.
-- **Opus before Fable.** On the 463 problems Anthropic used to compare the two,
-  Opus at `xhigh` solved 96.5% for $0.75 per solved task, "level with Fable 5.2
-  at `high` for a little over half the cost" ($1.39). Fable at `low` solved
-  94.6% for $0.39, behind Opus at `high` (95.5% for $0.30). Fable's lead shows
-  up on harder reasoning: 1.6 to 5.9 points over Opus at `high` on defect
-  search, for 1.5 to 2.4 times the cost.
+- **Never Opus at `low`.** On 5.5, Opus at `low` and Sonnet at `high` landed on
+  the same point (87.4% for $0.12 against 87.6% for $0.11 per solved task), so
+  `low` gave back what the move to Opus bought.
+- **Opus at `high` for thorough and difficult work.** On Anthropic's 5.5
+  SWE-bench Pro subset Opus moved from 92.8% at `medium` to 95.3% at `high`,
+  for $0.21 and $0.29 per task, and on defect search it scored 34 points lower
+  at `low` than at `medium`, so judgment work is the most effort-sensitive kind
+  there is.
+- **Opus before Fable.** On the 463 problems Anthropic used to compare 5.5 with
+  Fable 5.2, Opus 5.5 at `xhigh` solved 96.5% for $0.75 per solved task, "level
+  with Fable 5.2 at `high` for a little over half the cost" ($1.39), while
+  Fable at `low` solved 94.6% for $0.39, behind Opus 5.5 at `high` (95.5% for
+  $0.30). Opus 5.6 widens that advantage at the same $4 / $20 price, leading
+  Fable 5.2 on most shared tracks on Artificial Analysis (65 at `max`, ~61 at
+  `high`). Anthropic still positions Fable 5.2 for demanding reasoning when
+  Opus 5.6 falls short, so Fable stays available by request or after a
+  demonstrated capability failure.
 - **Fable's allowance is the orchestrator's.** On Max, Ultra, and premium Team
   seats, Fable can use up to half of the weekly limit and draws it down "faster
   than other Claude models"; on Pro it bills to usage credits. A Fable worker
@@ -204,13 +216,14 @@ All four support `low`, `medium`, `high`, `xhigh`, and `max`.
 | GPT-6.2 Sol | `gpt-6.2-sol` | $2 / $10 | 50 / 250 | `low` | Ordinary at `medium`, thorough at `high` |
 | GPT-6.3 Astra | `gpt-6.3-astra` | $8 / $40 | 200 / 1,000 | `medium` | Difficult, at `medium`. Also the orchestrator. |
 
-Luna supports `low` through `max`; the others add `ultra`. The catalog also
-lists GPT-6.2 Astra, GPT-6.1 Sol, GPT-6 Astra, GPT-6 Sol, and the GPT-5.6
-family. Each is a superseded version of a model above and has no route; Codex
-CLI 0.177.1 describes GPT-6.2 Astra as a "Previous generation model for complex
-coding and professional work." GPT-6.3 Astra keeps its predecessor's price but
-defaults to `medium` instead of `low`, which is the effort its route already
-pins.
+Luna supports `low` through `max`; Terra and Sol add `ultra`, and GPT-6.3 Astra
+adds `persistent` (a 24-hour autonomous budget, never given to a worker). The
+catalog also lists GPT-6.2 Astra, GPT-6.1 Sol, GPT-6 Astra, GPT-6 Sol, and
+GPT-5.6 Luna. Each is a superseded version of a model above and has no route;
+Codex CLI 0.179.0 describes GPT-6.2 Astra as a "Previous generation model for
+complex coding and professional work." GPT-6.3 Astra keeps its predecessor's
+price but defaults to `medium` instead of `low`, which is the effort its route
+already pins.
 
 - **Luna at `high`.** OpenAI's subagent guidance: "If you select GPT-6 Luna
   explicitly, start with `high`," and use it "for fast, narrowly scoped agents
@@ -255,38 +268,46 @@ Antigravity routes and the policy tells the agent which model to run instead.
 
 | Model | ID pattern | API price per MTok, in / out | Role |
 | --- | --- | --- | --- |
-| Gemini 3.8 Flash | `gemini-3.8-flash-{low,medium,high}` | $0.75 / $3.75, doubling on 2027-01-01 | Mechanical and scout, at `high` |
-| Gemini 4 Hydrogen | `gemini-4-hydrogen-{low,medium,high,xhigh}` | $1.50 / $7.50 | Fallback for Neon at the same effort |
-| Gemini 4 Neon | `gemini-4-neon-{low,medium,high,xhigh}` | $3 / $15, as reported at launch | Preferred. Ordinary at `medium`; thorough, difficult, and second opinions at `high`; `xhigh` as a retry |
-| Gemini 4 Argon | `gemini-4-argon-{low,medium,high}` | $2 / $10, doubling on 2026-12-01 | Unrouted. Superseded by Neon. |
+| Gemini Helium | `gemini-helium-{low,medium,high,xhigh}` | $1.50 / $7.50 | Mechanical at `medium`, scout at `high`, and fallback for Neon at the same effort |
+| Gemini 4 Hydrogen | `gemini-4-hydrogen-{low,medium,high,xhigh}` | $1.50 / $7.50 | Unrouted. Superseded by Helium at the same price. |
+| Gemini 4 Neon | `gemini-4-neon-{low,medium,high,xhigh}` | $3 / $15 | Preferred. Ordinary at `medium`; thorough, difficult, and second opinions at `high`; `xhigh` as a retry |
+| Gemini 4 Carbon | `gemini-4-carbon-{low,medium,high}` | $4 / $20 | Frontier, by request only. Deep-verification model; Neon leads it on general benchmarks at lower cost per task. |
 | Orchestrator (Neon) | `gemini-pro-orchestrator-neon` | Not published | An interactive session model, not a worker |
-| Orchestrator (Argon) | `gemini-pro-orchestrator-g1-pro` | Not published | Superseded by the Neon orchestrator |
-| Claude and GPT models | `claude-*`, `gpt-oss-120b-medium` | Not applicable | Unrouted. Use each model's own harness. |
+| Orchestrator (Carbon) | `gemini-pro-orchestrator` | Not published | An interactive session model, not a worker |
+| Claude models | `claude-{opus,sonnet}-5-5-{low,medium,high}` | Not applicable | Unrouted. Use Claude Code directly (which also has 5.6). |
 
 - **Effort is part of the model ID.** A `-high` suffix and `--effort high` are
   two spellings of the same request. Google does not document which wins when
   they disagree, so pass the suffixed ID alone.
-- **Neon is the preferred Gemini model.** Google released it on 2026-11-18 as
-  "frontier-level intelligence with fast end-to-end task completion," adapted
-  from Carbon and placed between Hydrogen and Carbon. It defaults to `high` and
-  supports `low` through `xhigh`. Launch coverage puts it at 59 on the
-  Artificial Analysis Coding Agent Index at `xhigh`, level with Opus 5.5 and
-  Fable 5.2 at 58, and reports that it replaces Argon in the Gemini app. It is
-  the default for every class with a decision in it by preference, as Opus is
-  on Claude Code; the scores above come from secondary sources and are not yet
-  checked against Google's own pages.
-- **Quota is pooled.** Gemini models share a weekly and a five-hour limit. How
-  Neon draws on them is not yet documented, so fall back to Hydrogen at the
-  same effort when `agy -p /usage` shows the account running short.
-- **Flash loses its place in January.** At $1.50 / $7.50 it will cost the same
-  as Hydrogen through the API. Move mechanical and scout work to Hydrogen at
-  `low` or `medium` then, unless Antigravity's quota still favors Flash.
+- **Helium replaces Flash and Hydrogen.** Google released Gemini Helium on
+  2026-12-18 at $1.50 / $7.50 (Hydrogen's price), matching Hydrogen's peak
+  intelligence while using over 40% fewer output tokens. Meanwhile
+  `gemini-3.8-flash-*` and `gemini-4-argon-*` disappeared from `agy models`
+  (and Flash's API price doubles to $1.50 / $7.50 on 2027-01-01). On Artificial
+  Analysis Intelligence Index v5.1, Helium scores 25 / 40 / 50 / 55 from `low` to
+  `xhigh` (`minimal` 21 is API-only), with steep jumps from `low` to `medium`
+  (+15) and `medium` to `high` (+10). So Helium takes mechanical at `medium`
+  and scout at `high` (mirroring Sonnet on Claude Code) and replaces Hydrogen
+  as Neon's fallback.
+- **Neon remains the preferred Gemini model.** Google released it on 2026-11-18
+  as "frontier-level intelligence with fast end-to-end task completion,"
+  adapted from Carbon and placed between Hydrogen and Carbon. It defaults to
+  `high` and supports `low` through `xhigh`. On Artificial Analysis, Neon at
+  `xhigh` scores 59–61, ahead of Carbon at `high` (55) at roughly 32% lower
+  cost per task. It stays the default for every class with a decision in it by
+  preference, as Opus is on Claude Code.
+- **Carbon is now in `agy models`, by request only.** `gemini-4-carbon-{low,medium,high}`
+  is Google's heavy deep-verification model ($4 / $20, default `medium`, no
+  `xhigh`). Because Neon leads it on general benchmarks at lower cost per task,
+  Carbon holds no default class and is used by request only.
+- **Quota is pooled.** Gemini models share a weekly and a five-hour limit. Fall
+  back to Helium at the same effort when `agy -p /usage` shows the account
+  running short.
 - **Orchestrator routes on its own.** Google recommends it for most day-to-day
-  work: the strong model plans and Hydrogen implements, at a fixed configuration that
-  ignores `--effort`. It is a reasonable interactive default and a poor
-  headless worker, because the caller cannot choose its depth.
-- **Gemini 4 Carbon** is Google's strongest model and does not appear in this
-  account's `agy models`. If it does, it is the frontier tier, by request only.
+  work: the strong model plans and the workhorse implements, at a fixed
+  configuration that ignores `--effort`. Both `Orchestrator (Neon)` and
+  `Orchestrator (Carbon)` are reasonable interactive defaults and poor headless
+  workers, because the caller cannot choose their depth.
 - **Knapsack installs nothing under `~/.gemini/agents/`.** It once copied the
   Claude Code agents there for Gemini CLI. Antigravity does not read that
   directory, so the copy was removed on 2026-11-17 and setup retires any left
@@ -301,8 +322,11 @@ Scores are not comparable across benchmarks, so compare within a row.
 
 Source: [Optimizing for cost and intelligence](https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence).
 
-Anthropic reports the SWE-bench Pro subset three ways, and the figures differ
-slightly between them. Each bullet in this guide says which one it quotes.
+Anthropic reports the **5.5** SWE-bench Pro subset three ways, and the figures
+differ slightly between them. Each bullet in this guide says which one it
+quotes. Anthropic has not yet published a matching 5.6 per-effort table; 5.6
+keeps the same per-token prices, and independent benchmarks (below) put Opus
+5.6 ahead of both Opus 5.5 and Fable 5.2.
 
 | Setting | All 478 problems, cost per task | All 478, cost per solved task | 463 problems, cost per solved task |
 | --- | --- | --- | --- |
@@ -365,6 +389,18 @@ ordinary and thorough, and Opus's is `low` to `medium`, which is why it never
 runs below `medium`.
 And every model's last step buys the fewest points per token.
 
+Later models on Artificial Analysis Intelligence Index v5.1 show the same
+workhorse knee and confirm the December 2026 updates (scores from `low` to
+`max` where supported; Helium ends at `xhigh` and also offers `minimal` 21 on
+the API):
+
+| Model | Score by effort | Notes |
+| --- | --- | --- |
+| Sonnet 5.6 | 46 / 49 / 54 / 57 / 59 | Largest jump remains `medium` to `high` (+5) |
+| Opus 5.6 | ~59 / ~59–61 / ~61 / ~62 / 65 | Leads Fable 5.2 on most shared tracks at half the token price |
+| Gemini Helium | 25 / 40 / 50 / 55, no `max` | Sharp jumps at `low` → `medium` (+15) and `medium` → `high` (+10); ~166k output tokens/task at `xhigh` |
+| Gemini 4 Neon | up to 59–61 at `xhigh` | Outscores Gemini 4 Carbon at `high` (55) at ~32% lower cost per task |
+
 A [practitioner measurement](https://www.latitude.so/blog/reasoning-effort-only-matters-without-tests)
 from July 2026 supports the checkable and uncheckable split. On six bug fixes
 with tests available, Opus 5 solved 18 of 18 runs at every effort level, and
@@ -403,8 +439,7 @@ the new model:
 
 Things that should prompt a look even without a release: a price change, a
 harness changing a default effort, or a new knob such as a per-call parameter
-or environment variable. One price change that affects a class is already scheduled: Gemini 3.8 Flash
-doubles to $1.50 / $7.50 on 2027-01-01, which is Hydrogen's price.
+or environment variable.
 
 ## Changing a Route
 
@@ -438,6 +473,10 @@ including local ones. A local profile it cannot read denies every spawn, and
 
 ## Open Questions
 
+- **Opus 5.6 and Sonnet 5.6 by effort.** Anthropic has not yet published a
+  5.6 per-effort SWE-bench Pro table. The current pins carry over from 5.5 and
+  Artificial Analysis v5.1 knees; whether Opus 5.6's lead over Fable 5.2
+  retires Fable as an orchestrator remains to be seen in daily use.
 - **GPT-6.2 Sol and GPT-6.3 Astra by effort.** Both pins rest on GPT-6 curves
   and OpenAI's descriptions of each level. A per-effort table for either model
   would settle whether Sol's `medium` and Astra's `medium` are still the right
