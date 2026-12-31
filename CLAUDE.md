@@ -20,6 +20,7 @@ Run `make help` for the full target list.
 
 | Source | Installed As |
 | --- | --- |
+| `dotfiles/shared/claude/CLAUDE.md` | Composed with optional `~/.config/knapsack/instructions.machine.md` (seeded empty, untracked) into `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, and `~/.gemini/GEMINI.md` |
 | `dotfiles/shared/<path>` | Independent copy at `~/.<path>` |
 | `dotfiles/seed/<path>` | Created at `~/.<path>` only when absent; never updated or retired |
 | `dotfiles/merge/claude/settings.json` | Reconciles declared keys/plugins into `~/.claude/settings.json` with `~/.claude/settings.machine.json` |
@@ -34,8 +35,8 @@ Run `make help` for the full target list.
 
 ## Agent Instructions and Routes
 
-- `dotfiles/shared/claude/CLAUDE.md` installs to `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, and `~/.gemini/GEMINI.md` and loads in every session and worker. Keep it runtime-neutral outside labeled per-CLI bullets, include only guidance that applies across repositories, and stay under the byte ceiling enforced by `scripts/tests/test-agent-roster.py`. Put Knapsack upkeep here and routing evidence/rationale in `docs/agent-routing.md`.
-- Claude and Codex models and efforts are pinned **only** in `dotfiles/shared/claude/agents/*-worker.md` and `dotfiles/shared/codex/agents/*-worker.toml`. Follow `docs/agent-routing.md` ("When a Model Ships" / "Changing a Route") instead of editing model names in place; `make test/agents` enforces exact agreement across the profiles and the three roster tables (`dotfiles/shared/claude/CLAUDE.md`, `docs/agent-routing.md`, `README.md`).
+- `dotfiles/shared/claude/CLAUDE.md` installs to `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, and `~/.gemini/GEMINI.md` (appending non-empty `~/.config/knapsack/instructions.machine.md` per Mac) and loads in every session and worker. Keep it runtime-neutral outside labeled per-CLI bullets, include only guidance that applies across repositories, and stay under the byte ceiling enforced by `scripts/tests/test-agent-roster.py`. Put Knapsack upkeep here and routing evidence/rationale in `docs/agent-routing.md`.
+- Claude and Codex models and efforts are pinned **only** in `dotfiles/shared/claude/agents/*-worker.md` and `dotfiles/shared/codex/agents/*-worker.toml` (with `env.CLAUDE_CODE_SUBAGENT_MODEL` in `dotfiles/merge/claude/settings.json` kept in sync by `make test/agents`). Follow `docs/agent-routing.md` ("When a Model Ships" / "Changing a Route") instead of editing model names in place; `make test/agents` enforces exact agreement across the profiles and the three roster tables (`dotfiles/shared/claude/CLAUDE.md`, `docs/agent-routing.md`, `README.md`).
 - Keep standalone skills in `scripts/set-up-agent-skills.sh` (`~/.agents/skills/` for Codex and Antigravity) aligned with their Claude Code plugin entries in `dotfiles/merge/claude/settings.json`. Codex plugins are managed locally in Codex; shared MCP servers live in `scripts/lib/agent-mcp-servers.sh`.
 
 ## Pull Requests and Deployment

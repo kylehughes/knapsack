@@ -36,9 +36,11 @@ check_agents() {
         failed=1
     fi
 
+    local instruction_overlay="$user_dir/.config/knapsack/instructions.machine.md"
+
     if command -v claude > /dev/null 2>&1; then
         log_step "Checking Claude Code"
-        check_agent_copy "$user_dir/.claude/CLAUDE.md" "$repo_root/dotfiles/shared/claude/CLAUDE.md" "Claude instructions" || failed=1
+        check_agent_instructions "$user_dir/.claude/CLAUDE.md" "$repo_root/dotfiles/shared/claude/CLAUDE.md" "$instruction_overlay" "Claude instructions" || failed=1
         check_agent_copy "$user_dir/.claude/statusline.sh" "$repo_root/dotfiles/shared/claude/statusline.sh" "Claude statusline" || failed=1
         check_agent_directory "$user_dir/.claude/agents" "$repo_root/dotfiles/shared/claude/agents" "Claude agents" || failed=1
 
@@ -78,7 +80,7 @@ check_agents() {
 
     if command -v codex > /dev/null 2>&1; then
         log_step "Checking Codex"
-        check_agent_copy "$user_dir/.codex/AGENTS.md" "$repo_root/dotfiles/shared/codex/AGENTS.md" "Codex instructions" || failed=1
+        check_agent_instructions "$user_dir/.codex/AGENTS.md" "$repo_root/dotfiles/shared/codex/AGENTS.md" "$instruction_overlay" "Codex instructions" || failed=1
         check_agent_directory "$user_dir/.codex/agents" "$repo_root/dotfiles/shared/codex/agents" "Codex agents" || failed=1
         for entry in "${MCP_HTTP_SERVERS[@]}"; do
             name="${entry%%|*}"; url="${entry#*|}"
@@ -96,7 +98,7 @@ check_agents() {
     fi
     if [[ -n "$gemini_label" ]]; then
         log_step "Checking $gemini_label"
-        check_agent_copy "$user_dir/.gemini/GEMINI.md" "$repo_root/dotfiles/shared/gemini/GEMINI.md" "$gemini_label instructions" || failed=1
+        check_agent_instructions "$user_dir/.gemini/GEMINI.md" "$repo_root/dotfiles/shared/gemini/GEMINI.md" "$instruction_overlay" "$gemini_label instructions" || failed=1
     else
         log_skip "Antigravity and Gemini not installed; skipping instruction checks"
     fi
@@ -137,6 +139,43 @@ check_agent_copy() {
         return 1
     fi
     # Repository aliases are materialized from their targets; compare target modes.
+    actual_mode="$(stat -L -f %Lp "$actual" 2>/dev/null)" || actual_mode="$(stat -L -c %a "$actual")"
+    expected_mode="$(stat -L -f %Lp "$expected" 2>/dev/null)" || expected_mode="$(stat -L -c %a "$expected")"
+    if (( (8#$actual_mode & 0111) != (8#$expected_mode & 0111) )); then
+        log_error "$label executable bits differ; run make set-up/dotfiles"
+        return 1
+    fi
+    log_success "$label copy is correct"
+}
+
+check_agent_instructions() {
+    local actual="$1" expected="$2" overlay="$3" label="$4" actual_mode expected_mode
+    check_agent_isolated "$actual" "$label" || return 1
+    check_agent_isolated "$overlay" "Agent instructions overlay" || return 1
+    if [[ -e "$overlay" ]] && [[ ! -f "$overlay" ]]; then
+        log_error "Agent instructions overlay must be a regular local file"
+        return 1
+    fi
+    if [[ ! -f "$actual" ]] || ! (
+        shopt -s extglob
+        if [[ -f "$overlay" ]]; then
+            overlay_text="$(<"$overlay")"
+            overlay_text="${overlay_text##+([[:space:]])}"
+            overlay_text="${overlay_text%%+([[:space:]])}"
+        else
+            overlay_text=""
+        fi
+        if [[ -n "$overlay_text" ]]; then
+            base_text="$(<"$expected")"
+            base_text="${base_text%%+([[:space:]])}"
+            printf '%s\n\n## Machine-Local Instructions\n\n%s\n' "$base_text" "$overlay_text" | cmp -s "$actual" -
+        else
+            cmp -s "$actual" "$expected"
+        fi
+    ); then
+        log_error "$label copy is missing or differs; run make set-up/dotfiles"
+        return 1
+    fi
     actual_mode="$(stat -L -f %Lp "$actual" 2>/dev/null)" || actual_mode="$(stat -L -c %a "$actual")"
     expected_mode="$(stat -L -f %Lp "$expected" 2>/dev/null)" || expected_mode="$(stat -L -c %a "$expected")"
     if (( (8#$actual_mode & 0111) != (8#$expected_mode & 0111) )); then

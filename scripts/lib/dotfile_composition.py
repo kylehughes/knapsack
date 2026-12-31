@@ -8,10 +8,23 @@ from copy import deepcopy
 
 
 ROUTING_COMMAND = 'python3 "$HOME/.codex/hooks/validate-agent-route.py"'
+INSTRUCTIONS_OVERLAY_HEADING = "## Machine-Local Instructions"
 
 
 class CompositionError(ValueError):
     """Configuration is malformed or an owned hook has local modifications."""
+
+
+def compose_agent_instructions(base_bytes, overlay_bytes):
+    """Append non-empty machine-local instructions, preserving base bytes when blank."""
+    try:
+        base = base_bytes.decode("utf-8")
+        overlay = overlay_bytes.decode("utf-8").strip()
+    except UnicodeDecodeError as error:
+        raise CompositionError("agent instructions must be valid UTF-8") from error
+    if not overlay:
+        return base_bytes
+    return f"{base.rstrip()}\n\n{INSTRUCTIONS_OVERLAY_HEADING}\n\n{overlay}\n".encode("utf-8")
 
 
 def _object(value, label):

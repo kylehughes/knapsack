@@ -25,8 +25,12 @@ import uuid
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
 from dotfile_composition import (
-    claude_owned_keys, compose_claude_settings, reconcile_claude_settings, reconcile_codex_hooks,
+    claude_owned_keys, compose_agent_instructions, compose_claude_settings,
+    reconcile_claude_settings, reconcile_codex_hooks,
 )
+
+INSTRUCTION_TARGETS = (".claude/CLAUDE.md", ".codex/AGENTS.md", ".gemini/GEMINI.md")
+INSTRUCTION_OVERLAY = ".config/knapsack/instructions.machine.md"
 
 
 class InstallError(ValueError):
@@ -180,6 +184,8 @@ class Installer:
             managed[self.destination(relative)] = (source.read_bytes(), stat.S_IMODE(source.stat().st_mode))
         if (self.root / "dotfiles/merge/claude/settings.json").exists():
             seeds[self.home / ".claude/settings.machine.json"] = (b"{}\n", 0o600)
+        if any(self.home / target in managed for target in INSTRUCTION_TARGETS):
+            seeds[self.home / INSTRUCTION_OVERLAY] = (b"", 0o600)
         return managed, seeds
 
     def safe_ancestors(self, path, allow_legacy=False, include=False):
@@ -535,7 +541,17 @@ class Installer:
         return self.decode_json(data, current), data
 
     def special_files(self, ledger, managed):
-        """Patch only declared Claude settings and the owned Codex hook."""
+        """Patch declared Claude settings, the owned Codex hook, and instruction overlays."""
+        instruction_overlay = self.view(self.home / INSTRUCTION_OVERLAY)
+        if instruction_overlay.is_symlink() or (exists(instruction_overlay) and not instruction_overlay.is_file()):
+            raise InstallError("agent instruction machine overlay must be a regular local file")
+        if exists(instruction_overlay):
+            overlay_bytes = instruction_overlay.read_bytes()
+            for relative in INSTRUCTION_TARGETS:
+                target = self.home / relative
+                if target in managed:
+                    data, mode = managed[target]
+                    managed[target] = (compose_agent_instructions(data, overlay_bytes), mode)
         claude = self.root / "dotfiles/merge/claude/settings.json"
         if claude.exists():
             overlay_path = self.view(self.home / ".claude/settings.machine.json")
@@ -633,7 +649,8 @@ class Installer:
     def paths(self, managed, seeds, ledger):
         return set(managed) | set(seeds) | {self.home / name for name in ledger["files"]} | {
             self.home / ".claude/settings.json", self.home / ".claude/settings.machine.json",
-            self.home / ".codex/hooks.json", *self.runtime_roots(),
+            self.home / ".codex/hooks.json", self.home / INSTRUCTION_OVERLAY,
+            *self.runtime_roots(),
         }
 
     def receipt(self):

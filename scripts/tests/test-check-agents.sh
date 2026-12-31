@@ -272,5 +272,25 @@ expect_output "Claude settings overlay plugin inventory fields must be objects"
 printf '{"machine":"value","enabledPlugins":{"shared":false},"extraKnownMarketplaces":{"local":{}}}\n' > "$FIXTURE_ROOT/user-dir/.claude/settings.machine.json"
 printf '{"setting":"drift","machine":"value","enabledPlugins":{"shared":false},"extraKnownMarketplaces":{"shared":{},"local":{}}}\n' > "$FIXTURE_ROOT/user-dir/.claude/settings.json"
 expect_claude_settings_drift
+printf '{"setting":"base","machine":"value","enabledPlugins":{"shared":false},"extraKnownMarketplaces":{"shared":{},"local":{}}}\n' > "$FIXTURE_ROOT/user-dir/.claude/settings.json"
+
+# Machine-local instruction overlay composes onto all three instruction copies without leaking contents.
+mkdir -p "$FIXTURE_ROOT/user-dir/.config/knapsack"
+printf '\n- PRIVATE_OVERLAY_SENTINEL\n\n' > "$FIXTURE_ROOT/user-dir/.config/knapsack/instructions.machine.md"
+expect_status 1 run_check
+expect_output "Claude instructions copy is missing or differs"
+if grep -q 'PRIVATE_OVERLAY_SENTINEL' "$FIXTURE_ROOT/output"; then fail "checker exposed instruction overlay content"; fi
+for dest in "$FIXTURE_ROOT/user-dir/.claude/CLAUDE.md" "$FIXTURE_ROOT/user-dir/.codex/AGENTS.md" "$FIXTURE_ROOT/user-dir/.gemini/GEMINI.md"; do
+    printf 'claude instructions\n\n## Machine-Local Instructions\n\n- PRIVATE_OVERLAY_SENTINEL\n' > "$dest"
+done
+expect_status 0 run_check
+rm "$FIXTURE_ROOT/user-dir/.config/knapsack/instructions.machine.md"
+ln -s "$FIXTURE_ROOT/repo/dotfiles/shared/claude/CLAUDE.md" "$FIXTURE_ROOT/user-dir/.config/knapsack/instructions.machine.md"
+expect_status 1 run_check
+expect_output "Agent instructions overlay must be an isolated copy"
+rm "$FIXTURE_ROOT/user-dir/.config/knapsack/instructions.machine.md"
+for dest in "$FIXTURE_ROOT/user-dir/.claude/CLAUDE.md" "$FIXTURE_ROOT/user-dir/.codex/AGENTS.md" "$FIXTURE_ROOT/user-dir/.gemini/GEMINI.md"; do
+    cp -p "$FIXTURE_ROOT/repo/dotfiles/shared/claude/CLAUDE.md" "$dest"
+done
 
 echo "PASS: check-agents fixtures"
