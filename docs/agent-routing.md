@@ -21,17 +21,18 @@ Codex CLI 0.179.0, Antigravity CLI 1.6.2, and Orca 1.4.329.
 | Claude Code routes | `dotfiles/shared/claude/agents/*-worker.md` | Frontmatter `model` and `effort` are the pins. |
 | Codex routes | `dotfiles/shared/codex/agents/*-worker.toml` | `model` and `model_reasoning_effort` are the pins. |
 | Codex validator | `dotfiles/shared/codex/hooks/validate-agent-route.py` | Reads the pins from the installed role files. It names no model. |
-| Roster check | `scripts/tests/test-agent-roster.py` | Fails when a roster table disagrees with the route files. |
+| Roster check | `scripts/tests/test-agent-roster.py` | Verifies all three harness columns, Orca difficult examples, instruction symlinks, and file size ceilings. |
 | Codex activation | README, Codex Routing | Registration, hook trust, and the runtime smoke test. |
 
 A route's model and effort are pinned only in its route file. The Codex
 validator, setup script, and status check read those files, so none of them
 names a model. The roster tables in the policy, this guide, and the README
-repeat the pins, and the roster check fails when one disagrees. It also checks
-the effort named in each Claude route description and the Orca worker examples
-in the policy. It does not check this guide's inventory tables, the Antigravity
-model IDs, or prose that counts routes or names a model, so search for the old
-model name after a change.
+repeat the pins alongside Antigravity's model IDs, and the roster check fails
+when any class disagrees across files, when a Claude route description omits
+its pinned effort, when an Orca difficult example drifts, or when either
+instruction file exceeds its size ceiling. It does not check this guide's
+inventory tables or prose that counts routes or names a model, so search for
+the old model name after a change.
 
 ## Orca Workers or Native Subagents
 
@@ -100,7 +101,7 @@ underperforms a cheaper one; above it a stronger model is the better buy.
 | Small | GPT-6 Luna; Haiku 5.5, which holds no route | `high` | Luna costs about a twentieth of the workhorse price per token, so thoroughness is nearly free. The tier's failure mode at low effort is stopping early or skipping a check. |
 | Workhorse | Sonnet 5.6, GPT-6.2 Sol, Gemini Helium | `medium` to `high` | `medium` to `high` buys 5 to 15 points on coding and intelligence benchmarks for under twice the cost. Past `high` the curve flattens. |
 | Strongest worker | Opus 5.6, GPT-6.3 Astra at `medium`, Gemini 4 Neon | `medium` to `high`, `xhigh` as a retry | At `low` Opus 5.5 only matched Sonnet at `high`, and review work collapsed. In Anthropic's 5.5 measurements, Opus at `xhigh` cost about half of Fable at `high` for the same pass rate, and Opus 5.6 widens that lead at the same price. |
-| Frontier | Fable 5.2, GPT-6.3 Astra above `medium`, Gemini 4 Carbon | By request | Fable costs twice Opus per token, Astra above `medium` is the costliest Codex setting, and Carbon costs more per task than Neon without leading it on general benchmarks. Fable and Astra are also the orchestrators, whose plan allowance workers would be spending. |
+| Frontier | Fable 5.2, GPT-6.3 Astra above `medium`, Gemini 4 Carbon | By request | Fable costs twice Opus per token, Astra above `medium` is the costliest Codex setting, and Carbon costs more per task than Neon without leading it on general benchmarks. Use Claude Opus 5.6, GPT-6.3 Astra, or Gemini 4 Neon for normal interactive sessions; choose Fable 5.2 or Carbon deliberately. |
 
 `max` is never pinned: both vendors describe diminishing returns there, and
 Anthropic calls it prone to overthinking. Codex's `ultra` (which delegates on
@@ -116,20 +117,20 @@ to `medium`.
 
 ## Roster
 
-The roster check parses every cell of this form in the policy, this guide, and
-the README. Keep each cell in the form
-`` `route` — `model`, `effort` ``.
+The roster check parses each class row in the policy, this guide, and the
+README. Keep Claude and Codex cells in the form `` `route` — `model`, `effort` ``
+and Antigravity cells in the form `` `model-effort` ``.
 
-| Class | Claude Code | Codex CLI |
-| --- | --- | --- |
-| Mechanical | `mechanical-worker` — `claude-sonnet-5-6`, `medium` | `mechanical_worker` — `gpt-6-luna`, `high` |
-| Scout | `scout-worker` — `claude-sonnet-5-6`, `high` | `scout_worker` — `gpt-6-luna`, `high` |
-| Ordinary | `ordinary-worker` — `claude-opus-5-6`, `medium` | `ordinary_worker` — `gpt-6.2-sol`, `medium` |
-| Thorough | `thorough-worker` — `claude-opus-5-6`, `high` | `thorough_worker` — `gpt-6.2-sol`, `high` |
-| Difficult | `difficult-worker` — `claude-opus-5-6`, `high` | `difficult_worker` — `gpt-6.3-astra`, `medium` |
+| Class | Claude Code | Codex CLI | Antigravity CLI |
+| --- | --- | --- | --- |
+| Mechanical | `mechanical-worker` — `claude-sonnet-5-6`, `medium` | `mechanical_worker` — `gpt-6-luna`, `high` | `gemini-helium-medium` |
+| Scout | `scout-worker` — `claude-sonnet-5-6`, `high` | `scout_worker` — `gpt-6-luna`, `high` | `gemini-helium-high` |
+| Ordinary | `ordinary-worker` — `claude-opus-5-6`, `medium` | `ordinary_worker` — `gpt-6.2-sol`, `medium` | `gemini-4-neon-medium` |
+| Thorough | `thorough-worker` — `claude-opus-5-6`, `high` | `thorough_worker` — `gpt-6.2-sol`, `high` | `gemini-4-neon-high` |
+| Difficult | `difficult-worker` — `claude-opus-5-6`, `high` | `difficult_worker` — `gpt-6.3-astra`, `medium` | `gemini-4-neon-high` |
 
-Deviations use the per-call `model` and `effort` parameters in Claude Code and
-`custom_worker` in Codex. Antigravity has no routes; see below.
+Deviations use the per-call `model` and `effort` parameters in Claude Code,
+`custom_worker` in Codex, and an explicit `--model` in Antigravity.
 
 ### Claude Code
 
@@ -137,8 +138,8 @@ Deviations use the per-call `model` and `effort` parameters in Claude Code and
 | --- | --- | --- | --- | --- |
 | Haiku 5.5 | `claude-haiku-5-5` | $0.10 / $0.50, or $0.50 / $2.50 on a request whose prompt exceeds 100,000 tokens | `medium` | Unrouted. Per call, only by request. |
 | Sonnet 5.6 | `claude-sonnet-5-6` (`sonnet`) | $2 / $10 | `medium` | Mechanical at `medium`, scout at `high` |
-| Opus 5.6 | `claude-opus-5-6` (`opus`) | $4 / $20 | `medium` | Ordinary at `medium`, thorough and difficult at `high` |
-| Fable 5.2 | `claude-fable-5-2` (`fable`) | $8 / $40 | `medium` | Orchestrator. A worker only by request or after the difficult route fails. |
+| Opus 5.6 | `claude-opus-5-6` (`opus`) | $4 / $20 | `medium` | Default session model (`opus[1m]` at `high`); ordinary at `medium`, thorough and difficult at `high` |
+| Fable 5.2 | `claude-fable-5-2` (`fable`) | $8 / $40 | `medium` | Optional frontier session (`claude-fable`); a worker only by request or after the difficult route fails. |
 
 All four support `low`, `medium`, `high`, `xhigh`, and `max`. Sonnet 5.6 and
 Opus 5.6 shipped on 2026-12-21 with always-on adaptive thinking at the same

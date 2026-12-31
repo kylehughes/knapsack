@@ -9,7 +9,7 @@ check/dotfiles:
 ## Check shared sources and run isolated fixture tests.
 check/repository:
 	@python3 -B "./scripts/check-repository.py"
-	@$(MAKE) test/dotfiles test/agents test/shell-functions
+	@$(MAKE) test/dotfiles test/agents test/shell-functions test/orca
 
 ## Run isolated dotfile installation and source-policy tests.
 test/dotfiles:
