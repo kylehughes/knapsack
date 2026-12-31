@@ -1,265 +1,51 @@
-# CLAUDE.md
+# Knapsack
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Personal macOS dotfiles and shared configuration for Claude Code, Codex CLI, Antigravity CLI, and Orca. `AGENTS.md` and `GEMINI.md` at the repo root symlink here. This repository is **public** and syncs across multiple Macs (personal and work): never commit secrets, employer details, host-specific state, or machine-only settings. `README.md` is the user guide; this file covers how to change Knapsack safely.
 
-Note: This repository also installs a global Claude configuration at `~/.claude/CLAUDE.md` that applies to all repositories.
+## Commands
 
-## Repository Overview
+| Scope | Command | Purpose |
+| --- | --- | --- |
+| Hermetic tests | `make check/repository` | Source policy and all fixture tests (`dotfiles`, `agents`, `shell-functions`, `orca`). CI runs this. |
+| Hermetic tests | `make test/dotfiles`, `test/agents`, `test/shell-functions`, `test/orca` | Run individual fixture suites without touching `~`. |
+| Read-only Mac checks | `make plan/dotfiles` | Preview dotfile install/update/conflict actions. |
+| Read-only Mac checks | `make check/dotfiles`, `check/agents`, `check/codex-routing`, `check/orca` | Verify installed copies, agent config, Codex routing eligibility, and live Orca settings. |
+| Live setup | `make set-up/dotfiles`, `set-up/codex-routing` | Install dotfile copies; register Codex native role routes (`set-up/codex-routing` runs `set-up/dotfiles`). |
+| Live setup | `make set-up/orca`, `capture/orca` | Patch or capture Orca `.settings`. **Orca must be quit**; skips cleanly while running (use `make test/orca` inside Orca). |
+| Live setup | `make set-up/agent-skills`, `set-up/mcp-servers`, `set-up/repository-hook`, `set-up/performance` | Install standalone skills, register MCP servers, install Git hooks, or apply opt-in `sudo` macOS tuning. |
 
-This is a personal dotfiles repository ("Knapsack") for macOS development environments. It installs independent local copies of shared configuration and reconciles explicitly owned settings while preserving each Mac's runtime state.
+Run `make help` for the full target list.
 
-## Key Commands
+## Ownership and Isolation
 
-### Installation
-```bash
-# Install all dotfiles
-make set-up/dotfiles
+| Source | Installed As |
+| --- | --- |
+| `dotfiles/shared/<path>` | Independent copy at `~/.<path>` |
+| `dotfiles/seed/<path>` | Created at `~/.<path>` only when absent; never updated or retired |
+| `dotfiles/merge/claude/settings.json` | Reconciles declared keys/plugins into `~/.claude/settings.json` with `~/.claude/settings.machine.json` |
+| `dotfiles/merge/codex/hooks.json` | Reconciles only Knapsack's `validate-agent-route.py` handler into `~/.codex/hooks.json`, preserving local hooks |
+| `dotfiles/merge/orca/settings.json` | Patches `.settings` in active `orca-data.json` with `~/.orca/settings.machine.json` (checked against public denylist) |
 
-# After installation, restart your shell or run:
-source ~/.zshrc
-```
+- **Stage new shared files first:** `scripts/manage-dotfiles.py` discovers `dotfiles/shared/` and `dotfiles/seed/` via `git ls-files`, so untracked files are invisible to `plan`/`set-up` until `git add`ed.
+- **Edit source, never targets:** Installed copies are tracked by SHA-256 in `~/.local/state/knapsack/`. Local edits report conflicts rather than overwriting. Never copy runtime state, credentials, trust, caches, downloaded skills, or `~/.local/state/knapsack/` into tracked source, and never delete unknown symlinks or local state to make setup pass.
+- **Merged settings semantics:** Objects merge recursively; arrays (`permissions.allow`, hook event arrays, `terminalQuickCommands`) replace whole. Claude setup enforces declared entries, retires removed declared entries, leaves unrelated app settings alone, and never writes app edits into `settings.machine.json`. Put permanent per-Mac overrides in the `.machine.json` overlay.
+- **Allowed source symlinks:** Only `dotfiles/shared/codex/AGENTS.md` and `dotfiles/shared/gemini/GEMINI.md` (`-> ../claude/CLAUDE.md`) plus repo-root `AGENTS.md` and `GEMINI.md` (`-> CLAUDE.md`). `scripts/check-repository.py` rejects all other source symlinks.
+- **Legacy symlink machines:** Installations still using pre-Stage-2 symlinks must migrate at the pinned revision in `docs/dotfile-migration.md` before pulling.
 
-### Working with Configurations
+## Agent Instructions and Routes
 
-When modifying dotfiles:
-- Git-tracked files in `dotfiles/shared/` are installed as independent copies. Edits require `make set-up/dotfiles`.
-- Files in `dotfiles/seed/` seed local settings only when absent; existing seeds are never overwritten.
-- Claude settings in `dotfiles/merge/claude/settings.json` are combined with `~/.claude/settings.machine.json` (created as `{}` if missing). Objects merge by key. Arrays such as `permissions.allow` and each hook event array are replaced as a unit. Codex hooks use a separate owned-handler reconciler from `dotfiles/merge/codex/hooks.json` that preserves unrelated local hooks.
-- Local git configuration goes in `~/.gitconfig_local` (not tracked in repo)
-- XDG config directories are real local directories; setup copies only explicitly tracked shared files into them.
+- `dotfiles/shared/claude/CLAUDE.md` installs to `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, and `~/.gemini/GEMINI.md` and loads in every session and worker. Keep it runtime-neutral outside labeled per-CLI bullets, include only guidance that applies across repositories, and stay under the byte ceiling enforced by `scripts/tests/test-agent-roster.py`. Put Knapsack upkeep here and routing evidence/rationale in `docs/agent-routing.md`.
+- Claude and Codex models and efforts are pinned **only** in `dotfiles/shared/claude/agents/*-worker.md` and `dotfiles/shared/codex/agents/*-worker.toml`. Follow `docs/agent-routing.md` ("When a Model Ships" / "Changing a Route") instead of editing model names in place; `make test/agents` enforces exact agreement across the profiles and the three roster tables (`dotfiles/shared/claude/CLAUDE.md`, `docs/agent-routing.md`, `README.md`).
+- Keep standalone skills in `scripts/set-up-agent-skills.sh` (`~/.agents/skills/` for Codex and Antigravity) aligned with their Claude Code plugin entries in `dotfiles/merge/claude/settings.json`. Codex plugins are managed locally in Codex; shared MCP servers live in `scripts/lib/agent-mcp-servers.sh`.
 
-Setup enforces declared Claude settings and retires previously managed entries that disappear from both the base and overlay. Other settings and plugins stay local. Put permanent exceptions in the machine overlay. Setup never copies app edits into it. Codex plugins are managed locally through its app or CLI.
+## Pull Requests and Deployment
 
-## Repository Structure
-
-```
-Knapsack/
-├── README.md             # Main documentation
-├── CLAUDE.md             # This file
-├── GEMINI.md             # Symlink → CLAUDE.md (Antigravity/Gemini)
-├── AGENTS.md             # Symlink → CLAUDE.md (Codex CLI)
-├── Brewfile              # Homebrew dependencies
-├── Makefile              # Main makefile
-├── docs/                 # Maintainer guides (agent routing, dotfile migration)
-├── dotfiles/             # Configuration files
-│   ├── seed/             # Local seeds (gitconfig_local)
-│   ├── shared/           # Shared copy sources
-│   │   ├── config/       # XDG config directory
-│   │   │   ├── ghostty/  # Ghostty terminal config and Gengar theme
-│   │   │   ├── mise/     # mise tool version pins (node, ruby)
-│   │   │   ├── tmux/     # tmux helper scripts (adaptive multi-row window list)
-│   │   │   └── zsh/      # Custom shell functions
-│   │   ├── claude/       # Claude AI config (source of truth)
-│   │   ├── codex/        # Codex CLI config (AGENTS.md symlink → claude/, native TOML agents/)
-│   │   ├── gemini/       # Antigravity instructions (aliases → claude/)
-│   │   ├── gitconfig     # Git configuration
-│   │   ├── gitignore_global # Global git ignore patterns
-│   │   ├── tmux.conf     # tmux configuration
-│   │   ├── vim/          # vim plugins and config
-│   │   ├── vimrc         # vim configuration
-│   │   ├── zshenv        # Environment for non-interactive shells
-│   │   └── zshrc         # zsh configuration
-│   └── merge/            # Files deep-merged with machine-local overlays (Claude settings)
-├── scripts/              # Setup scripts (set-up-*.sh, migrate-to-mise.sh)
-│   └── lib/common.sh     # Shared logging and Homebrew helpers
-└── makefiles/            # Makefile includes
-    └── set-up.mk
-```
-
-## Agent Configuration
-
-The shared agent instructions live in `dotfiles/shared/claude/CLAUDE.md` and
-are re-exported to Claude Code, Codex CLI, and Antigravity CLI (`agy`, for Gemini).
-Antigravity still reads `~/.gemini/GEMINI.md`; use `agy models` to check model
-access for the current Mac's account. The runtime-native
-agent directories use each tool's native subsystem, and both carry matching
-route profiles (`dotfiles/shared/codex/agents/*.toml`, `dotfiles/shared/claude/agents/*.md`)
-that pin a task class's model and effort separately from project-specific
-subagent mandates. Installed instruction and profile files are copies, not links.
-The class definitions and effort policy live in the shared
-instructions; the routing validator and its activation checks belong here.
-Consuming repositories retain their own task contracts and auditor instructions.
-Delegated work runs as Orca workers that name a class's model and effort with
-`--model` and `--effort`; native routes remain for quick read-only lookups.
-
-A model and effort are pinned only in those route profiles. The Codex validator
-and routing scripts read the profiles, and `make test/agents` fails when a
-roster table in the shared instructions, the README, or `docs/agent-routing.md`
-disagrees with them. That guide holds the evidence behind each pin and the
-steps for re-evaluating the roster when a model ships; follow it instead of
-editing a model name in place.
-
-## Dotfile Isolation and Rollout
-
-- `make plan/dotfiles` is read-only; `make set-up/dotfiles` installs safe updates; `make check/dotfiles` verifies content and isolation.
-- The installer owns tracked shared files, not whole directories. Local edits conflict rather than being overwritten. Runtime skills, projects, accounts, trust, caches, and backups never become shared source.
-- Migration preserves contents before detaching recognized legacy links. Unknown links and missing targets require explicit resolution; never delete them to make setup pass.
-- The machine-local installation ledger and recovery data live under `~/.local/state/knapsack/`.
-- Stage 2 removes the old runtime artifacts and renames the source directories to `shared/` and `seed/`. Keep local backups and Stage 1 evidence; installations that still use legacy links must first migrate at the pinned revision in `docs/dotfile-migration.md`.
-- `make check/repository` runs source policy and fixture tests. The pre-commit hook checks staged content, and the post-merge and post-rewrite hooks run setup after a pull; CI runs full checks. Preserve custom Git hooks.
-- Pull requests to `master` require passing `Repository checks`. Keep runtime checks and hook trust local to each Mac.
+- `master` is protected (including for admins): every change goes through a PR with `Repository checks` passing against the current base, merged with a merge commit.
+- **Merging deploys to every Mac:** `post-merge` and `post-rewrite` Git hooks run `make set-up/codex-routing` (which includes `set-up/dotfiles`, not `set-up/orca`) on `git pull`, and report setup failures without failing the pull. Before merging, run `make check/repository` and `make plan/dotfiles` to confirm only intended changes install. After merging, sync `master` locally and run `make check/dotfiles` and `make check/agents`.
 
 ## Conventions
 
-### Directory and File Naming
-- All directories use lowercase (e.g., `scripts/`, `makefiles/`, `dotfiles/`)
-- Scripts use kebab-case with "set-up" as the verb form (e.g., `set-up-dotfiles.sh`)
-- Configuration files follow tool conventions (e.g., `Brewfile`, `Makefile`)
-
-### Documentation Standards
-All scripts and configuration files follow consistent patterns:
-- **File headers**: Simple one-line descriptions with usage for scripts
-- **Section headers**: Title Case marked with `--- Section Name ---`
-- **Comments**: Complete sentences with periods, explaining why not what
-- **Function docs**: Include purpose and argument descriptions
-
-#### Script Header Template
-For more complex scripts requiring detailed documentation, use this extended header format:
-
-```bash
-#!/usr/bin/env bash
-#===============================================================================
-#  script-name — Brief description
-#
-#  USAGE:
-#    Detailed usage instructions
-#
-#  OPTIONS:
-#    -h, --help     Show this help message
-#    -v, --verbose  Enable verbose output
-#
-#  REQUIREMENTS:
-#    bash ≥ 3.x, git, other dependencies
-#
-#  EXIT CODES:
-#    0  success
-#    1  usage error (bad flags, etc.)
-#    2  missing dependency
-#    >2 script-specific failures
-#
-#  AUTHOR:      Kyle Hughes <kyle@kylehugh.es>
-#  LICENSE:     MIT
-#===============================================================================
-```
-
-This extended format is recommended for:
-- Scripts with command-line options
-- Scripts that may fail in multiple ways
-- Scripts intended for wider distribution
-- Git hooks and other automated scripts
-
-### Theme
-The repository uses a custom "Gengar" theme (purple-based) across all terminal applications:
-- Primary purple: `#af5fff`
-- Bright purple: `#d7afff`
-- Background: `#1c1c1c`
-- Foreground: `#eeeeee`
-
-## Important Configuration Details
-
-### Shell (zsh)
-- Minimal configuration without oh-my-zsh
-- PATH deduplication via zsh's `typeset -U path`
-- Integrates with Homebrew, mise (node/ruby), and direnv
-- Sources `~/.profile` if it exists
-- Git aliases for common operations
-- Custom functions autoloaded from `~/.config/zsh/functions/`
-- Local functions supported via `~/.config/zsh/functions-local/` (not tracked)
-
-### tmux
-- Custom prefix: `C-a` (not default `C-b`)
-- Vi-mode bindings for copy mode
-- macOS clipboard integration (pbcopy)
-- Window splitting: `-` for horizontal, `\` for vertical
-- Gengar theme with purple accents
-
-### vim
-- Plugin manager: Pathogen
-- File explorer: NERDTree (toggle with `F2`)
-- Escape mapping: `jk` in insert mode
-- Theme: Solarized dark
-- Auto-close brackets and quotes
-- Relative line numbers in normal mode
-
-### git
-- Modular configuration with `~/.gitconfig_local` for machine-specific settings
-- Push strategy: simple (push current branch to upstream with same name)
-- Custom log formats: `git dag` and `git l`
-- Common operation aliases (a, c, cm, s, co, etc.)
-
-### Ghostty Terminal
-- Configuration in `~/.config/ghostty/`
-- Custom Gengar theme matching tmux/zsh colors
-- SF Mono font
-- Standard macOS keybindings
-
-## Shell Functions
-
-The repository implements custom zsh functions using XDG Base Directory specification with autoloading for performance. Functions are stored in `dotfiles/shared/config/zsh/functions/` and autoloaded via `$fpath`.
-
-### Design Decisions
-
-1. **XDG Compliance**: Functions live in `~/.config/zsh/functions/` following modern Unix conventions
-2. **Autoloading**: Functions are lazy-loaded using zsh's autoload mechanism for faster shell startup
-3. **Naming Convention**: Functions use `tool-action` format (e.g., `git-add-commit`) for:
-   - Clear purpose identification
-   - Logical tab completion grouping
-   - Avoiding naming conflicts
-4. **Documentation**: Each function follows repository standards with header, usage, and inline comments
-
-### Available Functions
-
-#### Git Workflows
-- `git-add-amend-force-push` - Common PR workflow: stage all, amend, force push
-- `git-add-commit` - Stage all changes and commit with message
-- `git-fetch-pull` - Fetch and pull with rebase to maintain linear history
-- `git-log-dag` - Detailed commit graph (replaces `git dag` alias)
-- `git-log-graph` - One-line decorated graph (replaces `glog` alias)
-- `git-log-pretty` - Formatted one-line log (replaces `git l` alias)
-- `git-push-upstream` - Push and set upstream tracking for new branches
-- `git-status-diff` - Review changes before committing
-
-#### Graphite Worktrees
-- `gt-worktree-create` - Create a worktree with full project setup, registered with Graphite
-- `gt-worktree-remove` - Remove a worktree after its PR merges and run `gt sync`
-
-#### Maintenance and Media
-- `brew-maintain` - Update, upgrade, autoremove, and clean up Homebrew
-- `ffmpeg-reduce-size` - Re-encode a video to reduce its file size
-- `xcode-reclaim-space` - Reclaim disk from Xcode and simulator artifacts
-
-#### Apple Development
-- `tailscale-serve-ipa` - Serve an iOS build over Tailscale for over-the-air install when Xcode can't reach the device
-
-#### Claude Code
-- `claude-fable` - Launch a single session on Fable 5.2 without changing the default model
-
-### Adding New Functions
-
-1. Create executable file in `dotfiles/shared/config/zsh/functions/`:
-   ```bash
-   #!/usr/bin/env zsh
-   # tool-action - Brief description.
-   # Usage: tool-action [arguments]
-   
-   # Implementation with comments explaining why.
-   ```
-
-2. Make executable: `chmod +x dotfiles/shared/config/zsh/functions/tool-action`
-
-3. Functions are automatically available after `make set-up/dotfiles` and shell restart
-
-### Local Functions
-
-For machine-specific functions that shouldn't be tracked in git:
-
-1. **Setup**: Run `make set-up/local-functions` to create the directory structure
-2. **Location**: Functions live in `~/.config/zsh/functions-local/`
-3. **Priority**: Local functions are loaded after tracked functions, so they can override
-4. **Usage**: Same as tracked functions - create executable files following naming conventions
-
-Example use cases:
-- Work-specific VPN or SSH shortcuts
-- Machine-specific build scripts
-- Local development server commands
-- Personal aliases that shouldn't be shared
+- **Naming:** Lowercase directories; kebab-case scripts using `set-up` as the verb (`set-up-dotfiles.sh`).
+- **Shell functions:** Autoloaded executable zsh files named `tool-action` in `dotfiles/shared/config/zsh/functions/` (`chmod +x`); add user-facing functions to the `README.md` table. Local-only overrides belong in `~/.config/zsh/functions-local/`.
+- **Scripts & comments:** Complete sentences with periods explaining *why*, not *what*; `--- Section Name ---` headers; for scripts with CLI options or multiple failure modes, follow the extended header in `scripts/set-up-agent-skills.sh`.
+- **Theme:** Terminal apps share the purple Gengar palette documented in `README.md`.

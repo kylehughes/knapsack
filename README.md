@@ -248,21 +248,23 @@ each delegated task goes to the cheapest route whose mistakes would be caught.
 A task is classified by what it needs, not by how much it matters, and both
 runtimes carry a route of the same name for each class:
 
-| Class | The work | Claude Code | Codex CLI |
-| --- | --- | --- | --- |
-| Mechanical | Exact instructions, nothing to interpret | `mechanical-worker` — `claude-sonnet-5-6`, `medium` | `mechanical_worker` — `gpt-6-luna`, `high` |
-| Scout | Find and report facts, changing nothing | `scout-worker` — `claude-sonnet-5-6`, `high` | `scout_worker` — `gpt-6-luna`, `high` |
-| Ordinary | Build to a clear contract that a check verifies | `ordinary-worker` — `claude-opus-5-6`, `medium` | `ordinary_worker` — `gpt-6.2-sol`, `medium` |
-| Thorough | Bounded work a check would not fully cover | `thorough-worker` — `claude-opus-5-6`, `high` | `thorough_worker` — `gpt-6.2-sol`, `high` |
-| Difficult | Judgment with nothing to catch a wrong answer | `difficult-worker` — `claude-opus-5-6`, `high` | `difficult_worker` — `gpt-6.3-astra`, `medium` |
+| Class | The work | Claude Code | Codex CLI | Antigravity CLI |
+| --- | --- | --- | --- | --- |
+| Mechanical | Exact instructions, nothing to interpret | `mechanical-worker` — `claude-sonnet-5-6`, `medium` | `mechanical_worker` — `gpt-6-luna`, `high` | `gemini-helium-medium` |
+| Scout | Find and report facts, changing nothing | `scout-worker` — `claude-sonnet-5-6`, `high` | `scout_worker` — `gpt-6-luna`, `high` | `gemini-helium-high` |
+| Ordinary | Build to a clear contract that a check verifies | `ordinary-worker` — `claude-opus-5-6`, `medium` | `ordinary_worker` — `gpt-6.2-sol`, `medium` | `gemini-4-neon-medium` |
+| Thorough | Bounded work a check would not fully cover | `thorough-worker` — `claude-opus-5-6`, `high` | `thorough_worker` — `gpt-6.2-sol`, `high` | `gemini-4-neon-high` |
+| Difficult | Judgment with nothing to catch a wrong answer | `difficult-worker` — `claude-opus-5-6`, `high` | `difficult_worker` — `gpt-6.3-astra`, `medium` | `gemini-4-neon-high` |
 
-Fable 5.2 and GPT-6.3 Astra are the preferred orchestrators. Fable is a worker
-only on an explicit request or after the difficult route has failed a task for
-a demonstrated capability reason. Astra is the difficult route on Codex, where
-no model sits between Sol and the frontier, and runs above medium effort only
-under the same rule. Antigravity has no pinned routes, because its subagents
-choose a model tier and cannot set effort; the instructions name a Gemini model
-for each class instead.
+Start interactive sessions on Claude Opus 5.6 (`opus[1m]` at `high`), GPT-6.3
+Astra, or Gemini 4 Neon; choose Fable 5.2 (`claude-fable`) or Gemini 4 Carbon
+deliberately. Fable and Carbon are workers only on an explicit request (or, for
+Fable, after the difficult route fails at `xhigh` for a demonstrated capability
+reason). Astra is the difficult route on Codex, where no model sits between Sol
+and the frontier, and runs above medium effort only under the same rule.
+Antigravity has no pinned routes, because its subagents choose a model tier and
+cannot set effort; the table names the suffixed Gemini model ID for each class
+instead.
 
 In Claude Code, the `*-worker` agents in `claude/agents/` pin model and
 effort. Any other agent runs on the session's model unless its definition pins
@@ -457,7 +459,8 @@ See [Codex hooks](https://learn.chatgpt.com/docs/hooks).
 
 ## Development
 
-`make check/repository` checks source policy and runs isolated fixture tests.
+`make check/repository` checks source policy and runs all isolated fixture tests
+(`dotfiles`, `agents`, `shell-functions`, and `orca`).
 `make test/dotfiles` exercises pulls on simulated work and personal Macs, migration,
 settings composition, and repository checks.
 `make test/agents` runs the agent configuration tests; `make test/shell-functions`

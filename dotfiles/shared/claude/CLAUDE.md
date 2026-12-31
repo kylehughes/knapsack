@@ -1,65 +1,25 @@
-# CLAUDE.md (~/.claude/CLAUDE.md)
+# Global Agent Instructions
 
-Global instructions for all repositories on this machine — macOS, orchestrated by the `~/Knapsack` dotfiles repository. Codex CLI reads this same file through `~/.codex/AGENTS.md`, so keep guidance runtime-neutral except where a runtime is named.
+Applies to every repository on this Mac across Claude Code (`~/.claude/CLAUDE.md`), Codex CLI (`~/.codex/AGENTS.md`), and Antigravity CLI (`~/.gemini/GEMINI.md`). Repo instructions win where they differ, except they may only tighten Git safety rules. Managed by `~/Knapsack`; edit source there (or `*.machine.*` overlays), never installed copies.
 
-## Git
+## Git and Pull Requests
 
-- Match the repository's existing commit style (check `git log --oneline -10`). Write in my voice; never credit AI.
-- Assign pull requests to me: Kyle Hughes, GitHub `kylehughes`.
+- **Role boundary:** Only the top-level session I am talking to commits, pushes, opens PRs, or merges. Dispatched workers and subagents leave changes uncommitted unless contracted otherwise.
+- **Commits:** Match recent style (`git log --oneline -10`), write in my voice, never credit AI or add `Co-Authored-By` trailers, and stage only owned files. Never force-push shared branches, bypass checks (`--admin`), or push directly to a protected default branch.
+- **Standing delivery (top-level sessions):** Once requested changes are verified — unless I asked for a narrower stop (research, plan, review, local edits, draft PR) — commit on a topic branch, push, and open a PR (`gh pr create --assignee @me`).
+  - **Verified solo personal repos (non-fork `github.com/kylehughes/*`):** Verify base repo, push target, and fork status; watch checks (`gh pr checks --watch`); recheck head (`--match-head-commit` where supported); merge matching repo history; sync local default branch.
+  - **Stop before merging** on an out-of-scope check failure, unowned work on the branch, release or production-data effects, review blockers, or a draft/review request.
+  - **Shared, org, work, forked, or uncertain repos:** Never auto-merge. Commit to a branch and stop, or stop at an authorized PR when requested.
 
-## Shell Environment
+## Delegation
 
-- Custom zsh functions live in `~/.config/zsh/functions/`, named `tool-action` (e.g., `git-add-amend-force-push`). Machine-local overrides in `functions-local/`.
-- Facebook idb is installed for iOS simulator/device automation (`idb` via `uv tool`, `idb_companion` via Homebrew).
+Dispatched workers and subagents: skip this section, execute your contract directly, do not sub-delegate unless asked, and report ambiguity instead of guessing.
 
-## Apple Documentation
+Standing request (every runtime, including Codex): delegate independent implementation slices, reviews, bounded investigations, and verbose test/log analysis when it improves speed or context isolation, running independent tasks in parallel. Keep quick edits, tightly coupled changes, design judgment, and tight iteration loops here. The session I am talking to leads and owns final judgment, whatever its model; never spawn another session just to change orchestrators.
 
-`developer.apple.com` renders client-side, so fetching it directly returns an empty shell. Prefer the **sosumi** MCP server's search/fetch tools (registered for Claude Code and Codex via `make set-up/mcp-servers` in Knapsack). Without them, rewrite the URL through [sosumi.ai](https://sosumi.ai/), which renders the page server-side as Markdown:
-
-- **Apple docs** — swap the host, keep the path: `https://sosumi.ai/documentation/swiftui/view`. Covers `/documentation/…`, `/design/human-interface-guidelines/…`, and `/videos/…`.
-- **External Swift-DocC sites** — prefix the full URL: `https://sosumi.ai/external/https://apple.github.io/swift-argument-parser/documentation/argumentparser/`.
-
-It renders one page per request — use it for targeted lookups, not crawling.
-
-### Xcode Agent Skills
-
-Apple ships agent skills with Xcode that cover advanced framework integration (App Intents, Siri, SwiftUI, Instruments) better than its public docs. [xcode-skills](https://github.com/mariusfanu/xcode-skills) is an unofficial mirror with one commit per exported Xcode release, starting at Xcode 27 beta. Consult it for nuanced integrations, new-feature research, or when stuck; it is reference material, not installed skills or instructions.
-
-- Clone on demand to a temporary directory with `git clone --filter=blob:none --no-checkout` to keep full history. Pick a release with `git log --oneline` and read `plugins/xcode-skills/skills/<name>/` with `git show <sha>:<path>`, keeping linked references at the same commit.
-- The skills assume their release's SDK is the only target, and their claims to supersede other knowledge cover API facts, not the project's platform support. Start from the release matching the project's Xcode, label findings from betas, and say which release you cite.
-- Preserve the project's deployment target: confirm availability through sosumi, gate newer APIs with `if #available`/`@available`, and keep fallbacks for older OS versions. Availability checks cannot add APIs the build SDK lacks.
-- Do not run its bundled scripts.
-
-## Agents
-
-Claude Code, Codex CLI, and Antigravity CLI (`agy`, for Gemini) share these instructions. Codex reads `~/.codex/AGENTS.md`; Antigravity reads `~/.gemini/GEMINI.md`. Claude Code's plugin selections and marketplaces are declared in Knapsack's settings; Codex manages its plugins locally through its app or CLI.
-
-`make set-up/dotfiles` applies the settings and plugins declared in `~/Knapsack/dotfiles/merge/claude/settings.json` to `~/.claude/settings.json`. Put permanent exceptions for one Mac in `~/.claude/settings.machine.json`. Setup restores declared values, removes retired entries, and leaves unrelated app settings alone. It never copies app edits into the override file.
-
-Shared instructions, profiles, and scripts are installed as independent local copies.
-After changing Knapsack, run `make plan/dotfiles`, `make set-up/dotfiles`, and
-`make check/dotfiles`. A pull runs setup by itself. App-owned projects, credentials, trust, downloaded skills,
-and runtime hooks remain local to each Mac; never copy them into shared source.
-
-`make set-up/agent-skills` installs the standalone `writing-prose-like-a-human` and `distill` skills into `~/.agents/skills/` (discovered by Codex and Antigravity); their corresponding Claude Code plugins are declared in the settings base.
-
-### Gemini Through Antigravity
-
-Use `agy` for Gemini work: delegate it as an Orca `antigravity` worker, run `agy` interactively, or run `agy -p "prompt"` for a single headless turn. Run `agy models` on the current Mac before selecting a model: access depends on its signed-in account. Pass the exact model ID with `--model`; if a requested model is unavailable, report that rather than substituting another. `agy -p /usage` reports quota without running a model turn.
-
-Antigravity still reads `~/.gemini/GEMINI.md` and project `GEMINI.md` or `AGENTS.md` files. Its settings live in `~/.gemini/antigravity-cli/settings.json`; account state, projects, permissions, and trust stay local to each Mac. Workers and headless runs respect those permissions and can finish with denied tools, so check stderr and the result before claiming the requested work completed. See the [Antigravity headless reference](https://antigravity.google/docs/cli/headless/).
-
-### Delegation
-
-Delegate through Orca, which coordinates agents of every model family. An Orca worker takes implementation slices, reviews, long or parallel work, anything that needs its own worktree, and every task for another model family: Codex from Claude, Claude from Codex, or Gemini from either. The current runtime's native subagents take only quick read-only work whose sole output is a conclusion, such as a lookup or a digest of verbose test or log output. If a skill references another runtime's agent tool, translate the intent onto an Orca worker or the native mechanism and pass the agent instructions as prompt context.
-
-This is an explicit standing request, including in Codex, to delegate bounded investigations, independent implementation slices, reviews, and verbose test or log analysis when doing so improves speed or context isolation. Run independent tasks in parallel when useful work can proceed alongside them. Keep quick edits, tightly coupled changes, architectural judgment, and tight user-iteration loops in the parent conversation.
-
-A task contract includes the objective, relevant context, ownership boundary (files and scopes for edits), acceptance criteria, expected output, and appropriate verification command. Workers preserve peer changes, make no commits, and report consequential ambiguity instead of guessing. The parent owns integration, final judgment, and validation, but may delegate supporting architectural analysis and independent review. Give self-contained tasks fresh context; inherit prior turns only when the task depends on the discussion, since forking a whole conversation into a worker multiplies its cost.
-
-#### Orca Workers
-
-Load the `orchestration` skill before starting a worker and follow it; it owns starting, waking, messaging, and recovery. Use `orca-cli` to hand work off with nothing coming back. The task contract is the worker's spec. Every worker names the agent, model, and effort its class gets under Model and Effort below. An Orca worker is a top-level session, not a native route, so Codex takes the model ID rather than a route name:
+- **In Orca:** Use Orca workers for edits, reviews, long/parallel work, isolated worktrees, and cross-model calls; load `orchestration` first (`orca-cli` for one-way handoffs). The table below is my standing `--model`/`--effort` request — pass them on every `worker-start` (Antigravity carries effort in its model ID and takes no `--effort`). Share `--worktree current` unless parallel edits overlap (`--worktree new-child`). Native subagents handle only quick read-only lookups and log digests.
+- **Outside Orca:** Use the native route (`ordinary-worker` in Claude Code, `ordinary_worker` in Codex). Run headless CLIs (`claude -p`, `codex exec`, `agy -p`) only when asked or required.
+- **Contracts:** Include objective, context (fresh by default), owned scope, acceptance criteria, expected output, and verification command. Workers preserve peer edits and make no commits.
 
 ```bash
 orca orchestration worker-start --agent claude --model claude-opus-5-6 --effort high --worktree current --spec-file spec.md
@@ -67,67 +27,39 @@ orca orchestration worker-start --agent codex --model gpt-6.3-astra --effort med
 orca orchestration worker-start --agent antigravity --model gemini-4-neon-high --worktree current --spec-file spec.md
 ```
 
-The examples show each harness's difficult pairing, which is what a cross-model second opinion gets. Antigravity carries effort in the model ID and takes no `--effort`. Workers share the current worktree unless parallel workers would edit the same files; give those `--worktree new-child`. Outside Orca, run the same pairing headlessly with `claude -p`, `codex exec`, or `agy -p`, and only when I ask for it or a workflow requires that agent.
+Classify by what the work needs (not importance): how much the worker must decide, and whether a check catches a miss. Read-only is Scout, not Mechanical; reporting facts is Scout, explaining why is Thorough; checking written rules is Thorough, hunting unnamed defects is Difficult.
 
-#### Model and Effort
+| Class | The work | Claude Code | Codex CLI | Antigravity CLI |
+| --- | --- | --- | --- | --- |
+| Mechanical | Exact instructions, nothing to decide | `mechanical-worker` — `claude-sonnet-5-6`, `medium` | `mechanical_worker` — `gpt-6-luna`, `high` | `gemini-helium-medium` |
+| Scout | Find/report definite facts; change nothing | `scout-worker` — `claude-sonnet-5-6`, `high` | `scout_worker` — `gpt-6-luna`, `high` | `gemini-helium-high` |
+| Ordinary | Bounded build verified by a command | `ordinary-worker` — `claude-opus-5-6`, `medium` | `ordinary_worker` — `gpt-6.2-sol`, `medium` | `gemini-4-neon-medium` |
+| Thorough | Bounded, but misses can pass the check | `thorough-worker` — `claude-opus-5-6`, `high` | `thorough_worker` — `gpt-6.2-sol`, `high` | `gemini-4-neon-high` |
+| Difficult | Judgment; nothing catches a wrong answer | `difficult-worker` — `claude-opus-5-6`, `high` | `difficult_worker` — `gpt-6.3-astra`, `medium` | `gemini-4-neon-high` |
+| Deviation | Deliberate override | per-call `model` and `effort` | `custom_worker` — explicit `model` and `reasoning_effort` | explicit `--model` |
 
-The point of delegating is the best output for the least usage. Usage is paid per finished task, not per token, and a worker's failure is paid for a second time at the parent's rates. The right route is the cheapest one whose mistakes would be caught before the parent builds on them. Prefer Fable 5.2 (`claude-fable-5-2`) and GPT-6.3 Astra (`gpt-6.3-astra`) as orchestrators when available; the current parent keeps orchestration and judgment. I often work directly with these models, so already running on one is no reason to spawn another.
+- **Retries & ceilings:** Start on the cheapest checkable class; change one lever per retry (stopped short → raise effort, `xhigh` retry-only; capability failure → move up a class; ambiguity → fix contract). Never pass `max`, `ultra`, or `persistent` unasked. Fable 5.2 (`fable`), Astra above `medium`, Gemini 4 Carbon (`gemini-4-carbon-*`), and Haiku 5.5 need my request — except Fable or Astra above `medium` after `Difficult` fails for a stated capability reason (retry Opus 5.6 at `xhigh` first on coding).
+- **Claude Code:** Pass both `model` alias (`sonnet`, `opus`, `fable`) and `effort` on unpinned agents (`Explore`, `Plan`, general-purpose, plugin reviewers/auditors).
+- **Codex CLI:** Pick an `agent_type` from the six routes with fresh context (`fork_turns=none` / `fork_context=false`); use `custom_worker` with the reason for deviations (e.g. `gpt-6.1-terra` for visual/computer-use). Never set a global subagent model default or bypass a hook rejection.
+- **Antigravity CLI:** Check `agy models` and `agy -p /usage`; fall back to `gemini-helium-<effort>` if Neon is unavailable or low. Never silently substitute a requested model, check stderr for permission denials, and run Claude/GPT in their own harnesses.
+- Rationale, pricing, and route upkeep: `~/Knapsack/docs/agent-routing.md`.
 
-Classify a task by what it needs, not by how much it matters. Two questions decide the class: how much the worker has to work out for itself, and whether a wrong or incomplete result would be caught cheaply, by a verification command or by the parent at a glance.
+## Tools and Apple Documentation
 
-- **Mechanical** — nothing to work out; the instructions are exact: apply a described diff, rename, move code verbatim, run a command and report the outcome.
-- **Scout** — find and report facts that have a definite answer, changing nothing: where something is defined, which files use it, what a log or test run says failed, what a document states.
-- **Ordinary** — build a bounded slice to a clear contract whose verification command catches mistakes: implement a planned change, add tests to a stated specification. Most delegated implementation is ordinary.
-- **Thorough** — bounded, but the worker must work something out or a miss would pass the check: fix a reproduced bug, a change with edge cases, open-ended exploration that informs a decision, an audit against written rules, diagnosing failing tests.
-- **Difficult** — judgment with nothing to catch a wrong answer: a root-cause hunt without a reproduction, concurrency bugs, design review with tradeoffs, a defect-hunting review of a substantial change.
-
-When two classes fit, these lines separate them. Work that changes nothing is scout, not mechanical. Reporting what a file, log, or command says is scout; explaining why is thorough. A review against written rules is thorough; a hunt for defects that no rule names is difficult. A comparison is thorough when the criteria are given and difficult when choosing them is the task.
-
-| Class | Claude Code | Codex CLI |
-| --- | --- | --- |
-| Mechanical | `mechanical-worker` — `claude-sonnet-5-6`, `medium` | `mechanical_worker` — `gpt-6-luna`, `high` |
-| Scout | `scout-worker` — `claude-sonnet-5-6`, `high` | `scout_worker` — `gpt-6-luna`, `high` |
-| Ordinary | `ordinary-worker` — `claude-opus-5-6`, `medium` | `ordinary_worker` — `gpt-6.2-sol`, `medium` |
-| Thorough | `thorough-worker` — `claude-opus-5-6`, `high` | `thorough_worker` — `gpt-6.2-sol`, `high` |
-| Difficult | `difficult-worker` — `claude-opus-5-6`, `high` | `difficult_worker` — `gpt-6.3-astra`, `medium` |
-| Deliberate deviation | per-call `model` and `effort` | `custom_worker` — explicit model and effort |
-
-Model capability and reasoning effort are separate levers, and each tier has a band of effort worth paying for:
-
-- **Small models** (GPT-6 Luna) cost a fraction of a workhorse per token, so they run at `high`. Give them only work whose result is easy to check. Neither Claude Code nor Antigravity uses a small model: Haiku 5.5 holds no route, Gemini 3.8 Flash is no longer listed in `agy`, and each harness's workhorse (Sonnet 5.6, Gemini Helium) takes mechanical work at `medium` and scout work at `high`.
-- **Workhorse models** (GPT-6.2 Sol, Sonnet 5.6, Gemini Helium) still gain a lot from `medium` to `high`, for under twice the cost. `medium` is for work a check will catch and `high` for the rest. Above `high` the gains flatten, and the next model up is the better buy.
-- **The strongest worker** (Opus 5.6; on Codex, Astra, because OpenAI has no model between Sol and Astra) takes the work where a miss is silent. Review and root-cause work fall apart at low effort, so it never runs below `medium`. On Claude Code, Opus also takes ordinary and thorough work: it finishes tasks efficiently enough that I use it wherever the worker has a decision to make. Gemini 4 Neon plays the same part on Antigravity.
-- `xhigh` is a retry step, never a starting point. `max` and Codex's `ultra` (which delegates on its own) and `persistent` never reach a worker unless I ask for them.
-
-When work is checkable, start on the cheaper route and escalate on failure; that costs less than starting high. For retries the classes form a ladder: mechanical or scout, then ordinary, thorough, and difficult. When a worker fails, read the failure before escalating, and change one lever per retry. One that stopped short or missed evidence keeps its model and gains one effort step, which from ordinary is the thorough route. A capability failure moves up to the next model on the ladder. On Claude Code, where ordinary, thorough, and difficult share Opus, every retry is an effort step: `medium`, `high`, then a per-call `xhigh`. One that reported ambiguity needs a better contract, not a better model. Do not turn one retry into a standing rule.
-
-Fable 5.2 is never a default worker, and Astra never runs above `medium` by default. Delegate to Fable (per-call `model`: `fable`), or raise Astra's effort, only when I explicitly request it or after the difficult route has failed the same bounded task for a demonstrated capability reason, and state that reason in the task contract. On coding work, retry Opus 5.6 at `xhigh` before reaching for Fable: in Anthropic's 5.5 measurements Opus at `xhigh` already matched Fable at `high` for about half the cost, and Opus 5.6 widens that lead at the same price. A parent already running the difficult route's model delegates difficult work only for independence or context isolation; otherwise it keeps the work. This applies equally to Orca workers and native subagents.
-
-**Codex CLI.** Every spawn selects an `agent_type` from the six routes and starts fresh with `fork_turns=none`. Codex 0.169 runs any other value, including a turn count, as a full-history fork, so the task contract has to carry the context. The pinned routes fix both model and effort, and the validator rejects a mismatch, so any deviation goes through `custom_worker` with explicit `model` and `reasoning_effort` and the reason in the task contract: the user named a model, a retry changes one lever, or a screenshot or computer-use subtask suits GPT-6.1 Terra (`gpt-6.1-terra`). `custom_worker` is the normal path for a considered deviation, not a rare one. Never set a global subagent model default; the routes carry the choice. Pass project auditor instructions as task context; their mandate is separate from the execution profile, and profiles change neither permissions nor verification ownership.
-
-**Claude Code.** The five `*-worker` agents pin model and effort. Every other agent (Explore, Plan, general-purpose, plugin reviewers and auditors) keeps its own prompt and tools but runs on the parent's model unless its definition pins one, so on a Fable session an unrouted call lands on Fable, or on Opus for Explore. Pass both `model` and `effort` on each such call, chosen by the task's class: `sonnet` at `high` for lookups; `opus` at `medium` for ordinary work; `opus` at `high` for thorough work, including open-ended exploration and audits against written rules, for Plan, and for reviewers that hunt defects or judge design. The per-call `model` takes an alias (`haiku`, `sonnet`, `opus`, `fable`), not a model ID, and per-call `effort` requires Claude Code 2.1.292 or later. `fork` copies the whole conversation onto the parent's model and is for tasks the user asked to run that way. Use `haiku` only when I name it. Fable 5.2 requires Claude Code 2.1.321 or later. If the runtime cannot use a requested model, report that limitation rather than silently selecting an older one.
-
-**Antigravity CLI.** `agy` has no pinned routes: its subagents choose a model tier (`flash`, `pro`, or `inherit`), not a model and effort. Choose the worker or session model by class instead: `gemini-helium-medium` for mechanical work, `gemini-helium-high` for scout work, `gemini-4-neon-medium` for ordinary, and `gemini-4-neon-high` for thorough, difficult, and second opinions, with `gemini-4-neon-xhigh` as the retry step. Neon is the preferred Gemini model; Gemini 4 Carbon (`gemini-4-carbon-{low,medium,high}`) is available by request only. If Neon is unavailable or `agy -p /usage` shows the account running short, use Gemini Helium (`gemini-helium`) at the same effort. Run Claude and GPT models through their own harnesses, not through `agy`.
-
-Knapsack's optional `PreToolUse` validator rejects missing routes, inherited context, and model or effort values that conflict with a pinned route on supported Codex spawn calls. It cannot decide whether a task was classified correctly or force delegation. Orca workers are outside its reach, so name their model and effort from the table. If native profiles or hooks are unavailable, apply the table by hand and report that routing is unenforced; do not bypass a hook rejection. Installation and activation checks live in Knapsack's README under Codex Routing.
-
-The evidence behind this table, and the steps for re-evaluating it when a model ships, live in Knapsack's `docs/agent-routing.md`. See the [Claude Code subagents documentation](https://code.claude.com/docs/en/sub-agents) and [Codex subagents documentation](https://learn.chatgpt.com/docs/agent-configuration/subagents) for runtime-specific behavior.
+- **Apple docs:** `developer.apple.com` is client-rendered (empty shell if fetched directly). Prefer `sosumi` MCP; else use [sosumi.ai](https://sosumi.ai/) (swap host for `/documentation/…`, `/design/human-interface-guidelines/…`, `/videos/…`, or prefix external Swift-DocC with `https://sosumi.ai/external/`; one page per lookup).
+- **Xcode agent skills:** For nuanced Xcode 27+ framework integrations, read `~/.config/knapsack/xcode-skills.md`.
+- **iOS automation:** `idb` (`uv tool`) and `idb_companion` (Homebrew) are installed.
 
 ## Writing
 
-### READMEs
-
-READMEs are user-facing documentation, not file inventories. Edit the whole document, not just a section: sections in intuitive order, context before detail, progressive disclosure from common use to maintainer detail. Do not leave a README awkward, duplicative, stale, or harder to scan. Prefer useful information over fluff — concise, but complete enough to know what the project is, how to use it, and where to go next.
-
-### Evaluation Scenarios
-
-When writing or modifying evaluation scenarios, never put the exact API parameters, property names, or technical "answers" in the natural-language prompt. Write prompts as a real user would ("make it a checklist", not "set checklistEnabled: true") so the evaluation tests inference.
+- **READMEs:** Edit as a whole user-facing document (context before detail, progressive disclosure, nothing stale or duplicated) — never a file inventory.
+- **Evaluation scenarios:** Write natural-language prompts as a real user would — never put exact API parameters, property names, or the answer in the prompt.
 
 ## Software Development Tenets
 
-1. **Be pragmatic, not dogmatic.** We choose solutions based on maintainability and robustness rather than architectural purity. Complexity must justify itself with tangible benefits beyond novelty.
-1. **Reduce cognitive load.** We optimize for developer understanding over technical sophistication. From naming to architecture to documentation, we make the right path obvious and incorrect paths difficult. A system that is easy to reason about is easier to maintain and extend.
-1. **Push logic into types.** We use available type systems to make invalid states unrepresentable at compile time rather than catching errors at runtime. This prevents entire classes of bugs and makes code more self-documenting.
-1. **Align with idiomatic platform patterns.** We leverage platform conventions and paradigms rather than inventing our own. This improves framework integration, makes code feel familiar to any domain developer, and ensures our software behaves as users expect.
-1. **Invent empathetically.** When we must create abstractions, we minimize the learning curve by making solutions obvious, self-explanatory, and minimally intrusive. We respect that being forced to learn others' inventions can be frustrating.
-1. **Build deliberately, import selectively.** We consider internal solutions before dependencies. Third-party code increases our surface area for bugs, security issues, and maintenance overhead. When a focused internal implementation meets our needs, we prefer it.
+1. **Be pragmatic, not dogmatic.** Complexity must pay for itself in maintainability or robustness.
+1. **Reduce cognitive load.** Make the right path obvious and incorrect paths difficult.
+1. **Push logic into types.** Make invalid states unrepresentable at compile time.
+1. **Align with idiomatic platform patterns.** Prefer platform conventions over custom inventions.
+1. **Invent empathetically.** When an abstraction is needed, make it self-explanatory and minimally intrusive.
+1. **Build deliberately, import selectively.** Prefer a focused internal solution before adding a dependency.
