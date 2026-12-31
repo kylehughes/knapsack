@@ -65,6 +65,7 @@ the update commands above.
 | --- | --- | --- |
 | Shared source | Git-tracked files are copied individually; installed directories stay local. | Agent instructions and profiles, shell functions, terminal themes, Vim plugins. |
 | Local seed | Create only when absent; never update or retire automatically. | `~/.gitconfig_local`. |
+| Composed instructions | Append optional per-Mac Markdown overlay to all three global instruction files. | `~/.config/knapsack/instructions.machine.md` into `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md`. |
 | Declared settings | Apply shared settings and explicit local overrides. Preserve other entries. | Claude settings and plugin declarations. |
 | Live preferences | Patch selected preferences from the base and overlay after the app quits. | Orca settings. |
 | Owned hook entry | Reconcile only Knapsack's routing handler, preserving all other local entries. | Codex hooks alongside Orca's integration. |
@@ -217,8 +218,9 @@ The Mac mini's scan OCR service is managed there and is not installed by
 
 The instructions in `dotfiles/shared/claude/CLAUDE.md` are the source of truth
 for all three CLI agents on this machine. Codex CLI (`~/.codex/AGENTS.md`) and
-Antigravity CLI (`~/.gemini/GEMINI.md`) receive copies of the same instructions, so
-`CLAUDE.md` is maintained once. Delegated work runs as Orca workers, using
+Antigravity CLI (`~/.gemini/GEMINI.md`) receive copies of the same instructions
+(appending non-empty `~/.config/knapsack/instructions.machine.md` when present
+for machine-only rules), so `CLAUDE.md` is maintained once. Delegated work runs as Orca workers, using
 Orca's `orchestration` skill, and quick read-only lookups use each runtime's
 native subagents. Codex's execution profiles choose model and effort while
 project instructions supply each worker's task or auditor's mandate.

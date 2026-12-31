@@ -200,13 +200,15 @@ from Anthropic's 5.5 measurements.
   seats, Fable can use up to half of the weekly limit and draws it down "faster
   than other Claude models"; on Pro it bills to usage credits. A Fable worker
   spends the budget the main session runs on.
-- **Unrouted agents inherit the parent.** Explore, Plan, general-purpose, and
-  plugin agents without a pinned model run on the session's model. On a Fable
-  session that is Fable, except that Explore drops to Opus on a subscription.
-  A subagent on a different model than the session does not inherit the
-  session's effort; it runs at that model's saved or default level unless the
-  call or the definition sets one. This is why the policy asks for both `model`
-  and `effort` on every such call.
+- **Unrouted agents inherit the parent — with a fallback net.** Explore, Plan,
+  general-purpose, and plugin agents without a pinned model run on the
+  session's model unless its definition or `CLAUDE_CODE_SUBAGENT_MODEL` sets
+  one. `dotfiles/merge/claude/settings.json` sets
+  `env.CLAUDE_CODE_SUBAGENT_MODEL` to `claude-opus-5-6` (checked by
+  `test-agent-roster.py`) so an unpinned subagent on a Fable session falls back
+  to Opus instead of spending Fable's allowance; explicit per-call `model` and
+  `effort` still win and remain required by policy so `Explore`, `Plan`, and
+  scouts pick the right tier and effort.
 
 ### Codex CLI
 
@@ -491,7 +493,3 @@ including local ones. A local profile it cannot read denies every spawn, and
 - **Antigravity tiers.** What `flash` and `pro` resolve to on a signed-in
   account, and whether an omitted `tools` list means all tools or none, are
   undocumented. Either answer could make native routes worth installing.
-- **A Claude Code default for unrouted agents.** `CLAUDE_CODE_SUBAGENT_MODEL`
-  would keep an unrouted subagent off the session's model. Knapsack does not
-  set it: the policy asks for an explicit model on every call, and a default
-  would hide the calls that forgot.

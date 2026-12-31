@@ -497,6 +497,32 @@ class InstallerTests(unittest.TestCase):
             installer.recover()
         self.assertTrue(destination.is_symlink())
 
+    def test_instruction_machine_overlay_seeds_composes_updates_and_rejects_symlinks(self):
+        self.run_command("apply")
+        overlay = self.home / ".config/knapsack/instructions.machine.md"
+        self.assertTrue(overlay.is_file())
+        self.assertEqual(overlay.read_bytes(), b"")
+        self.assertEqual(stat.S_IMODE(overlay.stat().st_mode), 0o600)
+        ledger = MANAGER.load_json(self.state / "ledger.json")
+        self.assertNotIn(".config/knapsack/instructions.machine.md", ledger["files"])
+        for relative in (".claude/CLAUDE.md", ".codex/AGENTS.md", ".gemini/GEMINI.md"):
+            self.assertEqual((self.home / relative).read_text(), "shared instructions\n")
+
+        overlay.write_text("\n- Work Mac rule.\n\n")
+        self.run_command("check", 1)
+        output = self.run_command("apply")
+        for relative in (".claude/CLAUDE.md", ".codex/AGENTS.md", ".gemini/GEMINI.md"):
+            self.assertIn(f"update: {relative}", output)
+            self.assertEqual(
+                (self.home / relative).read_text(),
+                "shared instructions\n\n## Machine-Local Instructions\n\n- Work Mac rule.\n",
+            )
+        self.run_command("check")
+
+        overlay.unlink()
+        overlay.symlink_to(self.root / "dotfiles/shared/zshrc")
+        self.run_command("apply", 1)
+
     def test_writer_change_during_snapshot_prevents_detachment(self):
         destination = self.home / ".claude"
         destination.symlink_to(self.root / "dotfiles/shared/claude")

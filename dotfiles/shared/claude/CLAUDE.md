@@ -1,13 +1,13 @@
 # Global Agent Instructions
 
-Applies to every repository on this Mac across Claude Code (`~/.claude/CLAUDE.md`), Codex CLI (`~/.codex/AGENTS.md`), and Antigravity CLI (`~/.gemini/GEMINI.md`). Repo instructions win where they differ, except they may only tighten Git safety rules. Managed by `~/Knapsack`; edit source there (or `*.machine.*` overlays), never installed copies.
+Applies to every repository on this Mac across Claude Code (`~/.claude/CLAUDE.md`), Codex CLI (`~/.codex/AGENTS.md`), and Antigravity CLI (`~/.gemini/GEMINI.md`). Repo instructions win where they differ, except they may only tighten Git safety rules. Managed by `~/Knapsack`; edit source there (or put per-Mac overrides in `*.machine.*` overlays, including `~/.config/knapsack/instructions.machine.md`), never edit installed copies.
 
 ## Git and Pull Requests
 
 - **Role boundary:** Only the top-level session I am talking to commits, pushes, opens PRs, or merges. Dispatched workers and subagents leave changes uncommitted unless contracted otherwise.
 - **Commits:** Match recent style (`git log --oneline -10`), write in my voice, never credit AI or add `Co-Authored-By` trailers, and stage only owned files. Never force-push shared branches, bypass checks (`--admin`), or push directly to a protected default branch.
 - **Standing delivery (top-level sessions):** Once requested changes are verified — unless I asked for a narrower stop (research, plan, review, local edits, draft PR) — commit on a topic branch, push, and open a PR (`gh pr create --assignee @me`).
-  - **Verified solo personal repos (non-fork `github.com/kylehughes/*`):** Verify base repo, push target, and fork status; watch checks (`gh pr checks --watch`); recheck head (`--match-head-commit` where supported); merge matching repo history; sync local default branch.
+  - **Verified solo personal repos (non-fork `github.com/kylehughes/*` or `github.com/computer-techniques/*`):** Verify base repo, push target, and fork status; watch checks (`gh pr checks --watch`); recheck head (`--match-head-commit` where supported); merge matching repo history; sync local default branch.
   - **Stop before merging** on an out-of-scope check failure, unowned work on the branch, release or production-data effects, review blockers, or a draft/review request.
   - **Shared, org, work, forked, or uncertain repos:** Never auto-merge. Commit to a branch and stop, or stop at an authorized PR when requested.
 

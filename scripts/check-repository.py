@@ -32,6 +32,8 @@ def forbidden(path):
     name = parts[-1]
     if "__pycache__" in parts or name.endswith((".pyc", ".pyo", ".bak", ".orig", ".rej", "~")):
         return True
+    if name == "instructions.machine.md":
+        return True
     # Retired source paths must not provide a way to reintroduce local state.
     for source in ("dotfiles/shared", "dotfiles/link"):
         if path.startswith(f"{source}/config/zsh/functions-local/"):

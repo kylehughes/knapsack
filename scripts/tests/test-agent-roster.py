@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests that documented agent rosters, examples, symlinks, and instruction budgets stay in sync."""
 
+import json
 import os
 import re
 import unittest
@@ -9,6 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CLAUDE_AGENTS = ROOT / "dotfiles/shared/claude/agents"
+CLAUDE_SETTINGS = ROOT / "dotfiles/merge/claude/settings.json"
 CODEX_AGENTS = ROOT / "dotfiles/shared/codex/agents"
 POLICY = ROOT / "dotfiles/shared/claude/CLAUDE.md"
 REPO_INSTRUCTIONS = ROOT / "CLAUDE.md"
@@ -151,6 +153,11 @@ class AgentRosterTests(unittest.TestCase):
     def test_instruction_files_stay_within_size_budgets(self):
         self.assertLessEqual(len(POLICY.read_bytes()), MAX_GLOBAL_INSTRUCTION_BYTES)
         self.assertLessEqual(len(REPO_INSTRUCTIONS.read_bytes()), MAX_REPO_INSTRUCTION_BYTES)
+
+    def test_claude_subagent_fallback_matches_ordinary_route(self):
+        settings = json.loads(CLAUDE_SETTINGS.read_text())
+        _, ordinary_model, _ = self.claude["ordinary"]
+        self.assertEqual(settings.get("env", {}).get("CLAUDE_CODE_SUBAGENT_MODEL"), ordinary_model)
 
     def test_instruction_symlinks_exist_with_expected_targets(self):
         for relative, expected_target in REQUIRED_SYMLINKS.items():

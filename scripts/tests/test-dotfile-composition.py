@@ -209,5 +209,25 @@ class CodexCompositionTests(unittest.TestCase):
             self.reconcile({}, previous={"matcher": "x", "hooks": []})
 
 
+class InstructionCompositionTests(unittest.TestCase):
+    def test_empty_or_whitespace_overlay_returns_base_unchanged(self):
+        base = b"# Global\n\nBody.\n"
+        for overlay in (b"", b"   \n\t\n"):
+            with self.subTest(overlay=overlay):
+                self.assertEqual(COMPOSITION.compose_agent_instructions(base, overlay), base)
+
+    def test_non_empty_overlay_appends_section_and_trims_edges(self):
+        base = b"# Global\n\nBody.\n\n"
+        overlay = b"\n  - Work org rule.\n  - Local tool.\n  \n"
+        self.assertEqual(
+            COMPOSITION.compose_agent_instructions(base, overlay),
+            b"# Global\n\nBody.\n\n## Machine-Local Instructions\n\n- Work org rule.\n  - Local tool.\n",
+        )
+
+    def test_invalid_utf8_overlay_is_rejected(self):
+        with self.assertRaises(COMPOSITION.CompositionError):
+            COMPOSITION.compose_agent_instructions(b"base\n", b"\xff\xfe")
+
+
 if __name__ == "__main__":
     unittest.main()

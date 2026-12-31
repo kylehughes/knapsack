@@ -7,3 +7,11 @@ fi
 
 # uv
 export PATH="$HOME/.local/bin:$PATH"
+
+# Expose executable tool-action zsh functions in non-interactive shells and agent runs.
+if [[ -d "$HOME/.config/zsh/functions" ]]; then
+    export PATH="$HOME/.config/zsh/functions:$PATH"
+fi
+if [[ -d "$HOME/.config/zsh/functions-local" ]]; then
+    export PATH="$HOME/.config/zsh/functions-local:$PATH"
+fi
